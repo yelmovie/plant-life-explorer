@@ -1,3 +1,4 @@
+import {voiceGain} from './voice-lines.js';
 /** Keep one media element per open scene and only animate after it is actually audible. */
 export function mountCharacterDialogue(dialog,{characters,initial=0,enabled,hold,reduced=()=>false}){
  const root=dialog.querySelector('.npc-dialogue-view');
@@ -24,9 +25,9 @@ export function mountCharacterDialogue(dialog,{characters,initial=0,enabled,hold
  function listen(){
   stop();status.textContent='';
   if(!enabled()||document.hidden){if(!document.hidden)status.textContent='목소리를 켜면 들을 수 있어.';return;}
-  // Same level as the other voice lines (voice-lines.js VOICE_GAIN).
-  const volume=.7;
   const src=characters[picked].lines[line].src;
+  // Same level as the other voice lines (voice-lines.js voiceGain).
+  const volume=voiceGain(src);
   if(!src)return;
   const audio=new Audio(src),current={audio,active:false};
   player=current;release=hold();

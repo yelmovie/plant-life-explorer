@@ -2,7 +2,7 @@
 export const STORIES = {
   intro: {
     title: '리피의 초대', chapter: '시작 이야기', duration: 23.55,
-    src: '/assets/videos/intro.mp4', poster: '/assets/videos/intro-poster.webp',
+    src: '/assets/videos/intro-mix.mp4', poster: '/assets/videos/intro-poster.webp',
     captions: [
       [0, 4, '안녕! 나는 초록정원의 식물 연구원, 리피야.'],
       [4, 8, '이곳에는 저마다 다른 비밀을 가진 식물들이 살아.'],
@@ -14,7 +14,7 @@ export const STORIES = {
   },
   outro: {
     title: '다시 깨어난 초록정원', chapter: '탐험의 끝', duration: 25.47,
-    src: '/assets/videos/outro.mp4', poster: '/assets/videos/outro-poster.webp',
+    src: '/assets/videos/outro-mix.mp4', poster: '/assets/videos/outro-poster.webp',
     captions: [
       [0, 4, '와, 우리가 초록정원을 다시 깨웠어!'],
       [4, 8, '작은 잎에서 시작한 발견이 정원 곳곳으로 이어졌네.'],

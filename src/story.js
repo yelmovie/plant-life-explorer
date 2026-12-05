@@ -1,5 +1,6 @@
 import {STORIES, captionAt} from './story-data.js';
 import {isVoiceOn, setSound, stopFeedback, playMusic, suspendMusic} from './audio.js';
+import {stopVoice} from './voice-lines.js';
 
 let activeCleanup;
 
@@ -16,7 +17,8 @@ export function playStory(kind, {onFinish = () => {}, replay = false} = {}) {
     if (!audible && resumeMusic) { resumeMusic(); resumeMusic = null; }
   };
   holdMusic(isVoiceOn());
-  stopFeedback();
+  // A game voice (a thief's bubble, an activity guide) never talks over the film; voice-lines.js waits until it ends.
+  stopFeedback();stopVoice();
   const previousFocus = document.activeElement;
   const app = document.querySelector('#app');
   const wasInert = app.inert;
@@ -55,7 +57,8 @@ export function playStory(kind, {onFinish = () => {}, replay = false} = {}) {
   const soundButton = screen.querySelector('[data-story-action="sound"]');
   const range = screen.querySelector('input');
   let finished = false;
-  video.volume = 0.65;
+  // The *-mix films are the originals +3 dB (earshot -16.8 LUFS), at full volume level with the game voices (-16.6).
+  video.volume = 1;
   video.muted = !isVoiceOn();
   // The MP4 already shows captions. The hidden transcript supplies the text
   // equivalent without a native track that a device could render over the film.

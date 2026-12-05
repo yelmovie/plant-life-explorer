@@ -1,4 +1,4 @@
-import {isVoiceOn,duckMusic} from './audio.js';
+import {isVoiceOn,duckMusic,voiceLeadMs} from './audio.js';
 
 // ElevenLabs voice lines (2026-11-18, docs/VOICE-FILL-20261118.json): exact on-screen text -> /assets/audio/<file>.mp3.
 // Lipi = Aria, label thief = Harry - Character. Text that is not in this table simply stays silent.
@@ -100,8 +100,12 @@ const GUIDE_WAIT=2000,LINE_CAP=6500;
 let thief=false,thiefSince=0,turn=0,startTimer=0,waitTimer=0,host=null;
 // True from the moment a thief's line is asked for (its short lead included) until it has been said.
 export const villainLineOn=()=>thief&&(startTimer!==0||player!==null)&&Date.now()-thiefSince<LINE_CAP;
-// Every voice line plays at 0.7 (the music is tuned against it). The settings have an on/off switch for voices only.
-const VOICE_GAIN=.7;
+// Every voice line lands at -16.6 LUFS (the music is tuned against it). The settings have an on/off switch for voices only.
+// Lipi's talk lines (goals, hints, guides, welcome) were made 2.3 LU quieter than the rest (earshot -15.8 vs -13.5 LUFS),
+// so they play at 0.9 and the others at 0.7 (12-05 standard: voices within ±2 LU).
+export const voiceGain=src=>/\/lipi-(?:\d-(?:goal|hint-\d)|guide-[\w-]+|welcome)\.mp3$/.test(String(src))?.9:.7;
+// While a story film plays (story.js) no game voice starts: the film carries its own dialogue.
+const filmOn=()=>Boolean(globalThis.document?.body?.classList?.contains('story-playing'));
 // Before the first press or key the browser refuses to play, so nothing is tried yet (and no line is used up).
 const activated=()=>globalThis.navigator?.userActivation?.hasBeenActive!==false;
 // quiet: the line that is being said (or about to be) ends. A guide that is waiting for its turn keeps waiting.
@@ -120,6 +124,7 @@ function quiet(){
 // villain: a map thief's reaction (see the turn rules above). delay: ms before the line starts, so the strike or the
 // place-opening cue that leads into it is heard first. Returns a probe: is this call's line still to come or being said?
 export function speakTexts(texts,onState,{villain=false,delay=0}={}){
+ if(filmOn())return ()=>false;
  const queue=texts.map((text,index)=>[voiceSrc(text),index]).filter(([src])=>src);
  // A popup's line that outlives its popup by a moment (the close event comes a task later) is over, not interrupted.
  if(villain&&player&&!thief){if(host&&!host.open)quiet();else return ()=>false;}
@@ -135,7 +140,7 @@ export function speakTexts(texts,onState,{villain=false,delay=0}={}){
  release=duckMusic();notify=onState??null;
  const next=()=>{
   const item=queue.shift();if(!item){quiet();return;}
-  const audio=player=new Audio(item[0]);audio.volume=VOICE_GAIN;
+  const audio=player=new Audio(item[0]);audio.volume=voiceGain(item[0]);
   const state=audible=>{if(player===audio)notify?.(item[1],audible);};
   audio.onplaying=()=>state(!globalThis.document?.hidden&&!audio.paused);
   audio.onwaiting=audio.onpause=()=>state(false);
@@ -201,10 +206,11 @@ export function speakDialog(dialog){
  // unless that input closed the popup or replaced its lines (that popup reads its own).
  if(key&&!activated()){afterFirstInput(dialog);return;}
  dialogSig=key;
+ // delay: a reward phrase or a place opening that leads into the popup is heard first (voiceLeadMs).
  speakTexts(texts,(index,audible)=>{
   dialog.dataset.speaking=String(audible);
   lines().forEach((el,i)=>el.toggleAttribute('data-voice-now',i===index));
- });
+ },{delay:voiceLeadMs()});
 }
 let waitingInput=false;
 function afterFirstInput(dialog){

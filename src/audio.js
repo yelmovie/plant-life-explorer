@@ -7,8 +7,9 @@ const MUSIC_KEY='green-garden-music',VOLUME_KEY='green-garden-music-volume';
 const VOICE_KEY='green-garden-voice',SFX_VOLUME_KEY='green-garden-sfx-volume';
 const saved=key=>{try{return localStorage.getItem(key);}catch{return null;}};
 const save=(key,value)=>{try{localStorage.setItem(key,value);}catch{/* keep in memory only */}};
-// 25: with voices at 0.7 the theme sits about a third as loud. Used only when no volume has been saved.
-const DEFAULT_VOLUME=25;
+// 40: the map theme sits 6.5 LU under the voices (12-05 mix standard, earshot: theme -23.1, voices -16.6 LUFS).
+// Used only when no volume has been saved.
+const DEFAULT_VOLUME=40;
 // 100: every effect keeps the gain it was tuned to; the level multiplies the whole effects lane (effectsOut).
 const DEFAULT_SFX_VOLUME=100;
 const volumeValue=(value,fallback=DEFAULT_VOLUME)=>Number.isFinite(Number(value))&&value!==null&&value!==''?Math.round(Math.min(100,Math.max(0,Number(value)))/5)*5:fallback;
@@ -31,14 +32,21 @@ export const getSfxVolume=()=>sfxVolume;
 export function setMusic(on){musicEnabled=Boolean(on);save(MUSIC_KEY,musicEnabled?'on':'off');syncMusic();}
 export function setMusicVolume(value){musicVolume=volumeValue(value);save(VOLUME_KEY,String(musicVolume));levelMusic(false);}
 let musicPlayer,selectedTheme='main',loadedTheme=null,endedTheme=null,unlocked=false,finaleOpen=false;
-// Two kinds of named holds, each released by its own token: films stop the music, voices turn it down to a quarter.
+// Two kinds of named holds, each released by its own token: films stop the music, voices turn it down (DUCK).
 const musicHolds=new Set(),musicDucks=new Set();
-const DUCK=.25,FADE_MS=200;
+// DUCK .8: 8.4 LU under a voice on the map, 9.8 on a quiet screen (12-05 standard: 8-10 LU while a voice speaks).
+const DUCK=.8,FADE_MS=250;
+// Activities, the final trial and the notebook: the theme steps back a little (still 7.9 LU under the voices).
+const QUIET_SCREENS=new Set(['activity','report','final']),QUIET=.85;
+// ending-theme.mp3 is mastered 2.3 LU quieter than main-theme.mp3 (earshot -17.4 vs -15.1 LUFS), so both land alike.
+const TRACK_GAIN={main:1,ending:1.3};
+let quietScene=false;
 // The ending theme does not loop. Once it has played out, the main theme carries on underneath at AFTER of its level
-// for as long as the ending screen or the map finale stays open. RISE_MS: the theme comes in slowly under a jingle.
-const AFTER=.45,RISE_MS=1200;
+// for as long as the ending screen or the map finale stays open (7.9 LU under the voices). RISE_MS: the theme comes in
+// slowly under a jingle.
+const AFTER=.85,RISE_MS=1200;
 let fadeTimer=0,fadeTo=-1,afterglow=false,riseMs=FADE_MS;
-const musicLevel=()=>musicVolume/100*(musicDucks.size?DUCK:1)*(afterglow?AFTER:1);
+const musicLevel=()=>Math.min(1,musicVolume/100*(TRACK_GAIN[loadedTheme]??1)*(quietScene?QUIET:1)*(musicDucks.size?DUCK:1)*(afterglow?AFTER:1));
 const musicBlocked=()=>!unlocked||!musicEnabled||musicHolds.size>0||Boolean(globalThis.document?.hidden);
 // glide: move to the level over `ms` so a voice starting or ending never makes the music jump.
 function levelMusic(glide=true,ms=FADE_MS){
@@ -58,6 +66,11 @@ export function playMusic(theme='main',replay=false){
   if(!Object.hasOwn(MUSIC_TRACKS,theme))return;
   if(selectedTheme!==theme||replay){selectedTheme=theme;endedTheme=null;}
   syncMusic();
+}
+// The screen being shown (app.js render): quiet screens turn the theme down a little, gliding.
+export function setMusicScene(screen){
+  const quiet=QUIET_SCREENS.has(screen);if(quiet===quietScene)return;
+  quietScene=quiet;levelMusic();
 }
 // Called from a user press, key or click, never from the initial render's autoplay attempt.
 export function unlockMusic(){unlocked=true;syncMusic();}
@@ -157,7 +170,7 @@ export function setSound(on){setMusic(on);setEffects(on);setVoice(on);}
 // A soft rising seed-pop suits the garden without a sharp electronic click.
 export function playClick(){chirp(480,720,.075,.03,'sine');}
 // Card handling: a rising lift, a soft wooden drop into a box, a falling slide back to the tray.
-const DRAG_SOUNDS={lift:[420,680,.09,.03,'sine'],drop:[560,240,.14,.05,'triangle'],back:[380,250,.11,.025,'sine']};
+const DRAG_SOUNDS={lift:[420,680,.09,.03,'sine'],drop:[560,240,.14,.035,'triangle'],back:[380,250,.11,.025,'sine']};
 // Map combat uses locally hosted CC0 samples (assets/CREDITS.md): a twig swish, seed pops and a leafy retreat.
 // They ring in the combat lane, so the swing carries on under the strike and a click never cuts a strike.
 const MAP_SOUNDS={
@@ -166,7 +179,7 @@ const MAP_SOUNDS={
   hit2:['/assets/audio/sfx/hit-light-02.mp3',0.6],
   finish:['/assets/audio/sfx/hit-heavy-01.mp3',0.65],
   exit:['/assets/audio/sfx/leaf-rustle-03.mp3',0.3],
-  appear:['/assets/audio/sfx/leaf-rustle-02.mp3',0.25],
+  appear:['/assets/audio/sfx/leaf-rustle-02.mp3',0.32],
   contact:['/assets/audio/sfx/hurt-bump-01.mp3',0.7],
   victory:['/assets/audio/sfx/victory-jingle-04.mp3',0.4],
 };
@@ -174,7 +187,7 @@ const MAP_SOUNDS={
 const CARD_SOUNDS={
   'card-whoosh':['/assets/audio/sfx/wind-whoosh-03.mp3',0.5],
   'card-reveal':['/assets/audio/sfx/reward-01.mp3',0.5],
-  'card-epic':['/assets/audio/sfx/reward-03.mp3',0.5],
+  'card-epic':['/assets/audio/sfx/reward-03.mp3',0.4],
   'card-slot':['/assets/audio/sfx/pickup-01.mp3',0.6],
   'card-complete':['/assets/audio/sfx/victory-jingle-01.mp3',0.4],
 };
@@ -188,7 +201,7 @@ const TRAIL_SOUNDS={
 // A judged choice: it fits (a bright chime) or is worth another try (a soft questioning tone). UI lane.
 const ANSWER_SOUNDS={
   correct:['/assets/audio/sfx/correct-01.mp3',0.3],
-  retry:['/assets/audio/sfx/retry-01.mp3',0.3],
+  retry:['/assets/audio/sfx/retry-01.mp3',0.38],
 };
 const ANSWER_TONES={correct:[620,930,.13,.035,'sine'],retry:[340,270,.15,.03,'triangle']};
 const sampleOf=key=>MAP_SOUNDS[key]??CARD_SOUNDS[key]??TRAIL_SOUNDS[key]??ANSWER_SOUNDS[key];
@@ -293,15 +306,16 @@ function chirp(from,to,length,gain,type){
   }catch{stopClick();/* Keep controls usable on browsers without audio support. */}
 }
 // A single first-completion phrase. It replaces the click that led to it and rings in the reward lane,
-// so the next button press does not cut it short.
+// so the next button press does not cut it short. The reward popup's voice waits until its notes are out (voiceLeadMs).
 export function playReward(){
   if(!effectsEnabled||globalThis.document?.hidden)return;
   const AudioContext=globalThis.window?.AudioContext||globalThis.window?.webkitAudioContext;if(!AudioContext)return;
   try{context ||= new AudioContext();stopClick();if(context.state==='suspended')void context.resume().catch(()=>{});
     const tone=context.createOscillator(),volume=context.createGain(),now=context.currentTime;tone.type='sine';
     [523.25,659.25,783.99,1046.5].forEach((frequency,i)=>tone.frequency.setValueAtTime(frequency,now+i*.12));
-    volume.gain.setValueAtTime(0,now);volume.gain.linearRampToValueAtTime(.045,now+.02);volume.gain.setValueAtTime(.035,now+.4);volume.gain.exponentialRampToValueAtTime(.0001,now+.7);
-    tone.connect(volume);volume.connect(effectsOut());tone.start(now);tone.stop(now+.72);ring({tone,volume});
+    // .1: as loud as the card reveal (earshot ~-24 LUFS momentary); it was 8 LU under the other rewards at .045.
+    volume.gain.setValueAtTime(0,now);volume.gain.linearRampToValueAtTime(.1,now+.02);volume.gain.setValueAtTime(.078,now+.4);volume.gain.exponentialRampToValueAtTime(.0001,now+.7);
+    tone.connect(volume);volume.connect(effectsOut());tone.start(now);tone.stop(now+.72);ring({tone,volume});leadUntil=Date.now()+600;
   }catch{/* The reward itself never depends on its sound. */}
 }
 

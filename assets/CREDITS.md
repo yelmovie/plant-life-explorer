@@ -211,3 +211,7 @@
 사용자가 이번 작업에 직접 제공한 투명 PNG 원본을 알파를 유지한 768px WebP로 변환하여 사용. 원본: 공통 작업 폴더 `_scratch/certificate-wax-20261123/assets/user-wax-seal-reference.png`. 배포본: `assets/ui/certificate-wax-seal-20261123.webp`. 프로젝트별 문구는 별도 텍스트로 합성하며 생성 AI 이미지로 기재하지 않음.
 
 - `generated/bag-rain-streaks.webp`: 5장 가방 비 시험에 겹치는 투명 빗결. Codex 기본 ImageGen으로 제작하고 투명도를 유지해 WebP로 변환했다.
+
+## 2026-12-05 이야기 영상 소리 크기 사본
+- `videos/intro-mix.mp4`, `videos/outro-mix.mp4`는 위 `intro.mp4`·`outro.mp4`의 화면은 그대로 복사하고 소리만 +3.3 dB·+3.0 dB 키운 사본이다(ffmpeg, AAC 160 kbps 재인코딩). 새로 생성한 소리는 없고 출처·권리는 원본과 같다. 원본 파일은 그대로 둔다.
+- earshot 측정: 원본 -20.1·-19.8 LUFS → 사본 -16.8·-16.9 LUFS, 피크 -1.8·-1.9 dBTP. 게임 대사(-16.6 LUFS)와 같은 크기가 되도록 맞췄다.
