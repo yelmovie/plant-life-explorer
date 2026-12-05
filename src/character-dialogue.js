@@ -1,4 +1,5 @@
 import {voiceGain} from './voice-lines.js';
+import {setMediaLevel,releaseMedia} from './audio.js';
 /** Keep one media element per open scene and only animate after it is actually audible. */
 export function mountCharacterDialogue(dialog,{characters,initial=0,enabled,hold,reduced=()=>false}){
  const root=dialog.querySelector('.npc-dialogue-view');
@@ -16,7 +17,7 @@ export function mountCharacterDialogue(dialog,{characters,initial=0,enabled,hold
   if(previous){
    const a=previous.audio;
    a.onended=a.onerror=a.onplaying=a.onpause=a.onwaiting=null;
-   a.pause();a.removeAttribute('src');a.load();
+   a.pause();a.removeAttribute('src');a.load();releaseMedia(a);
   }
   release?.();release=null;
   replay.textContent='다시 듣기';replay.setAttribute('aria-pressed','false');
@@ -31,7 +32,7 @@ export function mountCharacterDialogue(dialog,{characters,initial=0,enabled,hold
   if(!src)return;
   const audio=new Audio(src),current={audio,active:false};
   player=current;release=hold();
-  replay.textContent='음성 멈추기';replay.setAttribute('aria-pressed','true');audio.volume=volume;
+  replay.textContent='음성 멈추기';replay.setAttribute('aria-pressed','true');setMediaLevel(audio,volume);
   const state=value=>{if(player===current){current.active=value;updateMotion();}};
   const unavailable=()=>{if(player===current){stop();status.textContent='음성을 들을 수 없어. 대사를 읽고 계속할 수 있어.';}};
   audio.onplaying=()=>state(!document.hidden&&!audio.paused);

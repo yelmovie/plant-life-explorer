@@ -1,4 +1,4 @@
-import {isVoiceOn,duckMusic,voiceLeadMs} from './audio.js';
+import {isVoiceOn,duckMusic,voiceLeadMs,setMediaLevel,releaseMedia} from './audio.js';
 
 // ElevenLabs voice lines (2026-11-18, docs/VOICE-FILL-20261118.json): exact on-screen text -> /assets/audio/<file>.mp3.
 // Lipi = Aria, label thief = Harry - Character. Text that is not in this table simply stays silent.
@@ -114,7 +114,7 @@ export function stopVoice(){clearTimeout(waitTimer);waitTimer=0;quiet();}
 function quiet(){
  clearTimeout(startTimer);startTimer=0;thief=false;
  const current=player;player=null;
- if(current){current.onended=current.onerror=current.onplaying=current.onpause=current.onwaiting=null;current.pause();current.removeAttribute('src');current.load();}
+ if(current){current.onended=current.onerror=current.onplaying=current.onpause=current.onwaiting=null;current.pause();current.removeAttribute('src');current.load();releaseMedia(current);}
  release?.();release=null;
  const told=notify;notify=null;told?.(-1,false);
 }
@@ -140,11 +140,11 @@ export function speakTexts(texts,onState,{villain=false,delay=0}={}){
  release=duckMusic();notify=onState??null;
  const next=()=>{
   const item=queue.shift();if(!item){quiet();return;}
-  const audio=player=new Audio(item[0]);audio.volume=voiceGain(item[0]);
+  const audio=player=new Audio(item[0]);setMediaLevel(audio,voiceGain(item[0]));
   const state=audible=>{if(player===audio)notify?.(item[1],audible);};
   audio.onplaying=()=>state(!globalThis.document?.hidden&&!audio.paused);
   audio.onwaiting=audio.onpause=()=>state(false);
-  audio.onended=()=>{if(player===audio)next();};audio.onerror=()=>{if(player===audio)quiet();};
+  audio.onended=()=>{releaseMedia(audio);if(player===audio)next();};audio.onerror=()=>{if(player===audio)quiet();};
   try{void audio.play()?.catch(()=>{if(player===audio)quiet();});}catch{quiet();}
  };
  if(delay>0)startTimer=setTimeout(()=>{startTimer=0;next();},delay);else next();

@@ -184,7 +184,8 @@
 | `audio/sfx/open-01.mp3` | 지도의 새 장소가 처음 열릴 때(잠금 풀림) | maximize_008 · Kenney (Interface Sounds) | CC0 · https://kenney.nl/assets/interface-sounds |
 | `audio/sfx/twinkle-03.mp3` | 새 장소가 열릴 때 0.12초 뒤 겹치는 작은 종소리 | Fantasy_ui_Button_2.wav · ZenithInfinitiveStudios | CC0 · https://freesound.org/people/ZenithInfinitiveStudios/sounds/376746 |
 | `audio/sfx/correct-01.mp3` | 판정이 있는 선택이 맞았을 때 | confirmation_001 · Kenney (Interface Sounds) | CC0 · https://kenney.nl/assets/interface-sounds |
-| `audio/sfx/retry-01.mp3` | 판정이 있는 선택을 다시 살펴볼 때(버저 아님) | question_002 · Kenney (Interface Sounds) | CC0 · https://kenney.nl/assets/interface-sounds |
+| `audio/sfx/retry-01.mp3` | 2026-12-06까지 오답음. 지금은 쓰지 않고 보관(정답음처럼 들려 교체) | question_002 · Kenney (Interface Sounds) | CC0 · https://kenney.nl/assets/interface-sounds |
+| `audio/sfx/try-again-01.mp3` | 판정이 있는 선택이 틀렸을 때(부드럽게 내려가는 두 음, 버저 아님) | 2026-12-06 Claude가 코드로 합성(필터 거친 톱니파 두 음, 247→175 Hz대) · 합성 스크립트·원본 WAV `_source/audio/try-again-01-synth.py`·`try-again-01-master.wav`(Git 제외, i-wahwah 후보) | 이 프로젝트 자체 제작물, 외부 소스 없음 |
 
 ## 2026-11-18 캐릭터 음성 (ElevenLabs)
 - 리피(ElevenLabs Voice Library "Aria", eleven_v4)와 지도 악당 표찰 도둑("Harry - Character", eleven_v4)의 팝업·말풍선 음성 77줄: `audio/lipi-*-problem·reward·locked·concept·note·ending-diary.mp3`, `audio/thief-*.mp3`.

@@ -406,3 +406,37 @@ test('12-05 크기 기준: 활동·시운전·노트 화면은 곡을 0.85배, �
  assert.match(voices,/\{delay:voiceLeadMs\(\)\}\);/,'팝업 대사는 보상 음·열림 소리 뒤에');
  assert.match(talk,/const volume=voiceGain\(src\);/);
 });
+
+test('12-06 iPad: 같은 출처 배경음·대사는 GainNode로 크기를 바꾸고, 다른 출처·멈춘 context·연결 실패는 volume을 쓴다',async t=>{
+ const {audio,contexts,media}=await audioFixture(t,{'green-garden-music-volume':'40'});
+ const loc=Object.getOwnPropertyDescriptor(globalThis,'location');
+ t.after(()=>{if(loc)Object.defineProperty(globalThis,'location',loc);else delete globalThis.location;});
+ Object.defineProperty(globalThis,'location',{configurable:true,value:{href:'https://leafy-garden.pages.dev/map'}});
+ const sources=[];
+ globalThis.window.AudioContext.prototype.createMediaElementSource=function(el){const s={el,connect(){},disconnect(){this.off=true;}};sources.push(s);return s;};
+ audio.unlockMusic();
+ const music=media.find(el=>el.id==='background-music'),gainOf=el=>contexts[0].gains.find(g=>sources.some(s=>s.el===el))&&contexts[0].gains[sources.findIndex(s=>s.el===el)];
+ assert.equal(sources.length,1,'배경음은 한 번만 연결한다');
+ assert.equal(music.volume,1,'연결되면 요소 volume은 1로 두고 gain이 크기를 맡는다');
+ await new Promise(r=>setTimeout(r,300));
+ assert.equal(gainOf(music).gain.value,.4);
+ const release=audio.duckMusic();await new Promise(r=>setTimeout(r,300));
+ assert.ok(Math.abs(gainOf(music).gain.value-.32)<1e-9,'대사 중 0.8배');
+ assert.ok(Math.abs(audio.mediaLevel(music)-.32)<1e-9);
+ release();audio.setMusicVolume(60);
+ assert.equal(gainOf(music).gain.value,.6,'설정 슬라이더도 gain으로 간다');
+ assert.equal(sources.length,1,'같은 요소는 다시 연결하지 않는다');
+ const Audio=globalThis.window.Audio;
+ const voice=new Audio();voice.src='/assets/audio/lipi-welcome.mp3';audio.setMediaLevel(voice,.9);
+ assert.equal(sources.length,2);assert.equal(voice.volume,1);
+ audio.releaseMedia(voice);assert.equal(sources[1].off,true,'끝난 대사는 노드를 놓는다');
+ const remote=new Audio();remote.src='https://cdn.example.com/x.mp3';remote.volume=1;audio.setMediaLevel(remote,.5);
+ assert.equal(remote.volume,.5,'다른 출처는 연결하지 않고 volume');assert.equal(sources.length,2);
+ contexts[0].state='suspended';
+ const early=new Audio();early.src='/assets/audio/lipi-welcome.mp3';audio.setMediaLevel(early,.7);
+ assert.equal(early.volume,.7,'멈춘 context에는 연결하지 않는다(소리가 안 나므로)');assert.equal(sources.length,2);
+ contexts[0].state='running';
+ globalThis.window.AudioContext.prototype.createMediaElementSource=()=>{throw new Error('InvalidStateError');};
+ const broken=new Audio();broken.src='/assets/audio/lipi-welcome.mp3';audio.setMediaLevel(broken,.7);
+ assert.equal(broken.volume,.7,'연결이 실패하면 volume');
+});

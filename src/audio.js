@@ -48,16 +48,53 @@ const AFTER=.85,RISE_MS=1200;
 let fadeTimer=0,fadeTo=-1,afterglow=false,riseMs=FADE_MS;
 const musicLevel=()=>Math.min(1,musicVolume/100*(TRACK_GAIN[loadedTheme]??1)*(quietScene?QUIET:1)*(musicDucks.size?DUCK:1)*(afterglow?AFTER:1));
 const musicBlocked=()=>!unlocked||!musicEnabled||musicHolds.size>0||Boolean(globalThis.document?.hidden);
+// iPad Safari ignores HTMLMediaElement.volume, so the music and the voices go through a GainNode on the shared
+// context (12-06). Only same-origin media and only while the context runs: a suspended context would keep a routed
+// element silent. Anything that cannot be routed keeps using el.volume, as before.
+const routes=new WeakMap(),levels=new WeakMap();
+const AudioContextClass=()=>globalThis.window?.AudioContext||globalThis.window?.webkitAudioContext;
+function wakeContext(){
+  const AudioContext=AudioContextClass();if(!AudioContext)return;
+  try{context ||= new AudioContext();if(context.state!=='running')void context.resume?.().catch(()=>{});}catch{/* el.volume stays. */}
+}
+function route(el){
+  if(routes.has(el))return routes.get(el);
+  if(!context||context.state!=='running'||typeof context.createMediaElementSource!=='function')return null;
+  try{
+    const src=el.currentSrc||el.src||'',here=globalThis.location?.href;
+    if(!src||!here||new URL(src,here).origin!==new URL(here).origin)return null;
+    const source=context.createMediaElementSource(el),gain=context.createGain();
+    gain.gain.value=levels.get(el)??Number(el.volume);
+    source.connect(gain);gain.connect(context.destination);el.volume=1;
+    const node={source,gain};routes.set(el,node);return node;
+  }catch{routes.set(el,null);return null;}
+}
+// level 0-1 for a music or voice element. The music glides by steps itself; each step lands within ~10 ms.
+export function setMediaLevel(el,level){
+  if(!el)return;
+  levels.set(el,level);
+  const node=route(el);
+  if(!node){el.volume=level;return;}
+  try{node.gain.gain.setTargetAtTime(level,context.currentTime,.01);}catch{node.gain.gain.value=level;}
+}
+export const mediaLevel=el=>levels.get(el)??Number(el?.volume);
+// A finished voice element lets its nodes go.
+export function releaseMedia(el){
+  const node=routes.get(el);routes.delete(el);levels.delete(el);
+  if(node){try{node.source.disconnect();node.gain.disconnect();}catch{/* already gone */}}
+}
+// The first press or key wakes the context (iPad keeps it suspended until then).
+for(const type of ['pointerdown','touchend','keydown'])globalThis.document?.addEventListener(type,wakeContext,{capture:true,passive:true});
 // glide: move to the level over `ms` so a voice starting or ending never makes the music jump.
 function levelMusic(glide=true,ms=FADE_MS){
   if(!musicPlayer)return;
-  const to=musicLevel(),from=Number(musicPlayer.volume);
+  const to=musicLevel(),from=mediaLevel(musicPlayer);
   if(fadeTimer){if(glide&&to===fadeTo)return;clearInterval(fadeTimer);fadeTimer=0;}
-  if(!glide||musicPlayer.paused||!(Math.abs(to-from)>.004)){musicPlayer.volume=to;return;}
+  if(!glide||musicPlayer.paused||!(Math.abs(to-from)>.004)){setMediaLevel(musicPlayer,to);return;}
   const began=Date.now();fadeTo=to;
   fadeTimer=setInterval(()=>{
     const k=Math.min(1,(Date.now()-began)/ms);
-    musicPlayer.volume=musicPlayer.paused?to:from+(to-from)*k;
+    setMediaLevel(musicPlayer,musicPlayer.paused?to:from+(to-from)*k);
     if(k>=1||musicPlayer.paused){clearInterval(fadeTimer);fadeTimer=0;}
   },20);
 }
@@ -73,7 +110,7 @@ export function setMusicScene(screen){
   quietScene=quiet;levelMusic();
 }
 // Called from a user press, key or click, never from the initial render's autoplay attempt.
-export function unlockMusic(){unlocked=true;syncMusic();}
+export function unlockMusic(){unlocked=true;wakeContext();syncMusic();}
 // Films: the music stops until every film has let go.
 export function suspendMusic(){
   const token=Symbol('story');musicHolds.add(token);syncMusic();
@@ -101,7 +138,7 @@ function syncMusic(){
     }
     musicPlayer.loop=theme==='main';
     // A start or resume rises from silence, so a press that leads straight into a film never leaves a blip.
-    if(musicPlayer.paused){musicPlayer.volume=0;void musicPlayer.play()?.catch(()=>{/* A blocked or unavailable track never blocks learning. */});}
+    if(musicPlayer.paused){setMediaLevel(musicPlayer,0);void musicPlayer.play()?.catch(()=>{/* A blocked or unavailable track never blocks learning. */});}
     levelMusic(true,riseMs);
   }catch{musicPlayer?.pause();}
 }
@@ -198,12 +235,14 @@ const TRAIL_SOUNDS={
   open:['/assets/audio/sfx/open-01.mp3',0.5],
   sparkle:['/assets/audio/sfx/twinkle-03.mp3',0.4],
 };
-// A judged choice: it fits (a bright chime) or is worth another try (a soft questioning tone). UI lane.
+// A judged choice: it fits (a bright chime) or is worth another try (a soft low falling two-note). UI lane.
+// try-again-01 (12-06): retry-01 read as a success chime (earshot z 3.1); the new cue reads as a wrong-answer tone.
+// .28 puts it 0.2 LU under the right-answer chime (file -13.0 vs -13.4 LUFS).
 const ANSWER_SOUNDS={
   correct:['/assets/audio/sfx/correct-01.mp3',0.3],
-  retry:['/assets/audio/sfx/retry-01.mp3',0.38],
+  retry:['/assets/audio/sfx/try-again-01.mp3',0.28],
 };
-const ANSWER_TONES={correct:[620,930,.13,.035,'sine'],retry:[340,270,.15,.03,'triangle']};
+const ANSWER_TONES={correct:[620,930,.13,.035,'sine'],retry:[247,175,.3,.035,'triangle']};
 const sampleOf=key=>MAP_SOUNDS[key]??CARD_SOUNDS[key]??TRAIL_SOUNDS[key]??ANSWER_SOUNDS[key];
 const samples=new Map();
 const activated=()=>globalThis.navigator?.userActivation?.hasBeenActive!==false;
@@ -322,4 +361,5 @@ export function playReward(){
 globalThis.document?.addEventListener('visibilitychange',()=>{
   syncMusic();
   if(document.hidden){stopEffects();if(context?.state==='running')void context.suspend().catch(()=>{});}
+  else if(musicPlayer&&routes.get(musicPlayer)&&context.state!=='running')void context.resume?.().catch(()=>{}); // routed music would stay silent
 });
