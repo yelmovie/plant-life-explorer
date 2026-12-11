@@ -59,3 +59,8 @@ test('서비스워커는 버전 상수와 오래된 캐시 정리를 갖고 앱�
  assert.deepEqual(manifest.icons.map(i=>i.sizes),['192x192','512x512']);
  assert.match(read('src/app.js'),/'serviceWorker' in navigator&&location\.protocol!=='file:'/);
 });
+test('the top-left buttons run home, back, map; the map screen leaves the map button out',()=>{
+ const app=read('src/app.js'),nav=app.slice(app.indexOf('<nav class="page-navigation"'),app.indexOf('</nav>',app.indexOf('<nav class="page-navigation"')));
+ assert.match(nav,/icon\('home'\),'home'.*icon\('back'\),'back'.*state\.screen==='map'\?'':btn\(icon\('map'\),'map','icon-btn','aria-label="지도로 가기" title="지도로 가기"'\)/s);
+ assert.match(read('src/art.js'),/\bmap:'M/);
+});
