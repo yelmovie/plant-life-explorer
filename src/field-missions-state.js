@@ -112,7 +112,8 @@ function applyFieldActionCore(state,ui,action,id=''){
   if(!e.leaves.scans[a].includes(b))e.leaves.scans[a].push(b);
   // The spot just looked at stays marked on the picture, whether the lens or a button found it.
   u.lastFound=a+':'+b;
-  return feedback(u,b==='shape'?`${p.name}: ${p.shape}.`:`${p.name} 가장자리: ${p.edgeSeen}.`,true);
+  // The clue itself pops up in the drawer beside the leaf; the bubble only names the spot, so it is not read twice.
+  return feedback(u,`${p.name} ${b==='shape'?'잎 모양':'가장자리'} 찾았어!`,true);
  }
  if(action==='field-sort'){
   const p=FIELD_LEAVES.find(p=>p.id===b);if(!p||a!=='edge'||!['yes','no'].includes(c))return '';

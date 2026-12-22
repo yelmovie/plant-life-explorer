@@ -1,5 +1,4 @@
 import {MISSIONS,missionDone,openMission,rewardCount,canChooseGardenTheme,missionStamps,fieldBagReview} from './model.js';
-import {QUESTS} from './inquiry.js';
 import {normalizeFieldEvidence} from './field-missions-state.js';
 import {assetImage} from './asset-catalog.js';
 import {icon} from './art.js';
@@ -18,9 +17,9 @@ export function mapPrerequisite(state,i){return MISSIONS.findIndex((_,n)=>n<i&&!
 // Two stamps of equal standing: both are praise, neither is a grade.
 export const STAMPS={direct:{name:'스스로 찾았어',icon:'spark',desc:'기록된 첫 선택을 관찰로 확인했어.'},fixed:{name:'관찰하고 고쳤어',icon:'rotate',desc:'관찰과 시험을 보고 선택을 고쳤어. 재도전도 소중한 탐구야.'},helped:{name:'도움을 받아 찾았어',icon:'book',desc:'힌트를 활용해서 탐구했어. 세 칭찬의 가치는 같아.'},unknown:{name:'확인되지 않음',icon:'book',desc:'이전 저장에는 첫 응답과 도움 기록이 없어.'}};
 export const stampBadges=(state,i)=>missionStamps(state,i).map(k=>`<span class="stamp-badge ${k}" title="${STAMPS[k].desc}">${(['direct','fixed'].includes(k)?assetImage('stamp_'+k,'stamp-img'):icon(STAMPS[k].icon,24))}<span>${STAMPS[k].name}</span></span>`).join('');
-// Stamp board for ending/journal: each finished mission shows its stamp and a life connection line.
+// Stamp board for ending/journal: each finished mission shows its stamp (its life line is said once, in the reward popup).
 export function stampBoard(state){
-  return `<ul class="stamp-board">${REWARDS.map((r,i)=>`<li><strong>${r.name}</strong> ${missionDone(state,i)?`${stampBadges(state,i)}<small class="life-link">${QUESTS[i].life}</small>`:'<small>탐구를 마치면 스탬프가 찍혀.</small>'}</li>`).join('')}</ul>`;
+  return `<ul class="stamp-board">${REWARDS.map((r,i)=>`<li><strong>${r.name}</strong> ${missionDone(state,i)?`${stampBadges(state,i)}`:'<small>탐구를 마치면 스탬프가 찍혀.</small>'}</li>`).join('')}</ul>`;
 }
 export const THEMES={pink:{name:'분홍 꽃길',color:'#df8199',heart:'#f4d36b'},yellow:{name:'노랑 꽃길',color:'#efac2c',heart:'#c2602a'},blue:{name:'하늘 꽃길',color:'#7eaec8',heart:'#f4d36b'}};
 

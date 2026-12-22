@@ -36,7 +36,7 @@ export function habitats(s,u){
  return layout(`<div class="work-board field-review-board habitat-compare-board">
   <p class="habitat-compare-question">${done?'세 식물이 사는 곳과 특징을 나란히 봐.':'비가 한동안 오지 않아도 두꺼운 잎에 모아 둔 물을 쓸 수 있는 식물은?'}</p>
   <div class="habitat-compare-grid">${cards}</div>
-  ${solved?`<p class="field-review-result" role="status" tabindex="-1">${icon('check',20)} 알로에는 잎에 물을 저장해 물이 적은 곳에서도 쓸 수 있어.</p>`:!done&&u.activityFeedback?`<p class="field-review-feedback" role="status">${esc(u.activityFeedback)}</p>`:''}
+  ${solved?`<p class="field-review-result" role="status" tabindex="-1">${icon('check',20)} 맞아, 알로에야!</p>`:!done&&u.activityFeedback?`<p class="field-review-feedback" role="status">${esc(u.activityFeedback)}</p>`:''}
  </div>`,'');
 }
 const REVIEW_PLANTS=['hyacinth','cherry','aloe'].map(id=>HABITAT_PLANTS.find(p=>p.id===id));
