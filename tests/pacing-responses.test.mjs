@@ -1,4 +1,4 @@
-import {sortLeaves} from './leaf-sort-fixture.mjs';
+import {sortLeaves,lookAtLeaves} from './leaf-sort-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {freshState,restoreState} from '../src/model.js';
@@ -9,16 +9,15 @@ import {learningAction} from '../src/learning.js';
 function setup(){
  const s=freshState(),u={};
  const act=(action,id)=>fieldMissionAction(s,u,action,id);
- const observe=()=>{for(const region of ['shape','edge'])act('field-scan','maple:'+region);};
+ const observe=()=>lookAtLeaves(act);
  return {s,u,act,observe};
 }
 
-test('다른 잎을 따로 스캔하지 않아도 분류의 첫 오답과 수정이 기록된다',()=>{
+test('여섯 곳을 보고 두 잎을 비교한 뒤의 분류는 첫 오답과 수정이 기록된다',()=>{
  const {s,act,observe}=setup();observe();
  for(const [plant,wrong,right] of [['pine','yes','no'],['camellia','no','yes']]){
   act('field-sort',`edge:${plant}:${wrong}`);act('field-sort',`edge:${plant}:${right}`);
   const record=s.learningRecords[0].responses[`field:sort:edge:${plant}`];
-  assert.deepEqual(s.fieldEvidence.leaves.scans[plant],[]);
   assert.equal(record.first,wrong==='yes'?'톱니 있음':'톱니 없음');
   assert.equal(record.last,right==='yes'?'톱니 있음':'톱니 없음');
   assert.equal(record.attempts,2);assert.equal(record.wrong,1);

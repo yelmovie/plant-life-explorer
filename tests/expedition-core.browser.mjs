@@ -34,6 +34,7 @@ try{
  await page.evaluate(async()=>{
   const {freshState,PLANTS,recordFeature}=await import('/src/model.js');const {fieldMissionAction}=await import('/src/field-missions.js');const s=freshState(),u={};s.screen='activity';s.page=0;s.journeyRequired[0]=true;
   for(const id of ['maple','pine','camellia'])for(const part of ['shape','edge'])fieldMissionAction(s,u,'field-place',`lens|scan:${id}:${part}`);
+  for(const [act,id] of [['field-compare-rule','edge'],['field-compare-leaf','maple'],['field-compare-leaf','pine'],['field-compare-answer','one']])fieldMissionAction(s,u,act,id);
   for(const rule of ['edge','narrow'])for(const id of ['maple','pine','camellia'])fieldMissionAction(s,u,'field-place',`leaf:${id}|sort:${rule}:${(rule==='edge'?id!=='pine':id==='pine')?'yes':'no'}`);
   for(const p of PLANTS){recordFeature(s,p.id,'shape',p.id);recordFeature(s,p.id,'edge',p.edge?'yes':'no');}
   for(const rule of ['edge','narrow']){s.groupsByRule[rule]=Object.fromEntries(PLANTS.map(p=>[p.id,p[rule]?'yes':'no']));s.classificationEvidence[rule]='cherry';}s.groups={...s.groupsByRule.edge};localStorage.setItem('green-garden-mvp-v2',JSON.stringify(s));

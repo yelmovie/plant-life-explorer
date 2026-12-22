@@ -69,6 +69,10 @@ try{
  for(const [kind,spot] of [['shape',[.5,.6]],['edge',[.33,.33]]]){await page.touchscreen.tap(...await leafSpot('maple',spot));await field(`e.leaves.scans.maple.includes('${kind}')`);}
  await page.touchscreen.tap(...await leafSpot('camellia',[.14,.4]));await page.locator('[data-clue="camellia:edge"].found').waitFor();{const g=await page.locator('[data-lens] .field-lens-glass').boundingBox();await page.screenshot({path:fileURLToPath(new URL('lens-camellia-edge.png',output)),clip:{x:g.x-20,y:g.y-20,width:g.width+40,height:g.height+40}});}
  check(/작은 톱니/.test(await page.locator('[data-clue="camellia:edge"]').innerText()),'1장: camellia small teeth seen through the lens are named as teeth');
+ // The three spots left are tapped on the pictures; then the comparison by the student's own rule opens the sort.
+ for(const [id,kind] of [['pine','shape'],['pine','edge'],['camellia','shape']]){await tap(`.leaf-spot[data-spot="${id}:${kind}"]`);await field(`e.leaves.scans.${id}.includes('${kind}')`);}
+ check(await page.locator('[data-clue-gauge] b').innerText()==='관찰 6/6'&&/두 잎 비교가 남았어/.test(await page.locator('.lock-reason').innerText()),'1장: six looks fill the gauge, and the locked save button says the comparison is left');
+ await act('field-compare-open');await act('field-compare-rule','edge');await act('field-compare-leaf','maple');await act('field-compare-leaf','pine');await act('field-compare-answer','one');await field(`e.leaves.compare.answer==='one'`);
  await stage(1);check(await page.locator('text=큰 톱니').count()===0,'1장: no "큰 톱니" wording on the sorting screen');
  await tap('[data-swipe-bin="no"]');await field(`e.leaves.edge.maple==='no'`);
  check(/가장자리/.test(await page.locator('.guide-bubble').innerText())&&await page.locator('[data-swipe-top][data-swipe-card="maple"]').count()===1,'1장: wrong basket gives an edge clue and the card stays for a retry');

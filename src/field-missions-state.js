@@ -6,6 +6,19 @@ export const FIELD_LEAVES = [
  {id:'pine',name:'소나무',edge:false,narrow:true,shape:'바늘처럼 가늘고 길어',edgeSeen:'눈으로 보면 매끈해. 톱니가 보이지 않아',clue:{edge:'돋보기로 크게 봐도 가장자리가 매끈하게 이어져. 톱니가 없어.',narrow:'폭보다 길이가 훨씬 길어.'}},
  {id:'camellia',name:'동백나무',edge:true,narrow:false,shape:'넓고 타원에 가까워',edgeSeen:'작은 톱니가 줄지어 있어',clue:{edge:'반들반들한 잎도 가장자리를 크게 보면 작은 톱니가 줄지어 있어. 작아도 톱니야.',narrow:'넓고 타원에 가까워. 가늘고 긴 잎은 아니야.'}},
 ];
+// Six looks in all: the middle and the edge of each of the three leaves.
+export const leafScansLeft=e=>FIELD_LEAVES.flatMap(p=>['shape','edge'].filter(k=>!e.leaves.scans[p.id].includes(k)).map(k=>p.id+':'+k));
+// The closing comparison: the student picks the rule (shape = thin and long or not, edge = teeth or not) and two leaves,
+// then says how many of the two have that feature.
+const COMPARE_FEATURE={shape:'narrow',edge:'edge'};
+export const leafCompareTruth=(rule,pair)=>['none','one','both'][pair.filter(id=>FIELD_LEAVES.find(p=>p.id===id)?.[COMPARE_FEATURE[rule]]).length];
+// What a finished comparison found, in one sentence (Leafy's reply and the panel show the same words).
+export function leafCompareSummary(c){
+ const edge=c.rule==='edge',has=c.pair.map(id=>FIELD_LEAVES.find(p=>p.id===id)).filter(p=>p?.[COMPARE_FEATURE[c.rule]]);
+ return has.length===1?`${has[0].name}만 ${edge?'톱니가 있어':'가늘고 길쭉해'}. ${edge?'가장자리로':'모양으로'} 보면 서로 다른 무리야.`:`둘 다 ${edge?(has.length?'톱니가 있어':'톱니가 없어'):(has.length?'가늘고 길쭉해':'가늘고 길쭉하지 않아')}. ${edge?'가장자리로':'모양으로'} 보면 같은 무리야.`;
+}
+export const leafCompared=e=>{const c=e.leaves.compare;return !!c.rule&&c.pair.length===2&&c.answer===leafCompareTruth(c.rule,c.pair);};
+const leavesSorted=e=>FIELD_LEAVES.every(p=>e.leaves.edge[p.id]===(p.edge?'yes':'no'));
 export const FIELD_ORDER=['winter','bud','spring'];
 export const FIELD_ZONES=['pond','meadow','ridge'];
 export const FIELD_ENV={pond:'water',meadow:'grass',ridge:'dry'};
@@ -39,10 +52,15 @@ const bagPairFor=(tests,part)=>{
  for(let i=tests.length-1;i>0;i--)for(let j=i-1;j>=0;j--){const x=tests[j],y=tests[i];if(x[part]!==y[part]&&x[other]===y[other])return {before:x.key,after:y.key,part};}
  return null;
 };
+// Older saves have no comparison; it starts empty and nothing else in the record moves.
+function compareRecord(value){
+ const c=obj(value),pair=unique(c.pair,FIELD_LEAVES.map(p=>p.id)).slice(0,2);
+ return {rule:['shape','edge'].includes(c.rule)?c.rule:'',pair,answer:pair.length===2&&['both','one','none'].includes(c.answer)?c.answer:''};
+}
 export function normalizeFieldEvidence(value){
  const v=obj(value),l=obj(v.leaves),s=obj(v.seasons),f=obj(v.float),g=obj(v.garden),b=obj(v.bag),c=obj(b.compared);
  return {version:1,
-  leaves:{scans:Object.fromEntries(FIELD_LEAVES.map(p=>[p.id,unique(obj(l.scans)[p.id],['shape','edge'])])),edge:map(l.edge,FIELD_LEAVES.map(p=>p.id),['yes','no']),narrow:map(l.narrow,FIELD_LEAVES.map(p=>p.id),['yes','no'])},
+  leaves:{scans:Object.fromEntries(FIELD_LEAVES.map(p=>[p.id,unique(obj(l.scans)[p.id],['shape','edge'])])),compare:compareRecord(l.compare),edge:map(l.edge,FIELD_LEAVES.map(p=>p.id),['yes','no']),narrow:map(l.narrow,FIELD_LEAVES.map(p=>p.id),['yes','no'])},
   seasons:{predictions:map(s.predictions,['tree','herb'],['roots','none']),clues:map(s.clues,['tree','herb'],['branches','rootbud','color']),links:map(s.links,['tree','herb'],['trunk','root','leaf']),tree:Array.from({length:3},(_,i)=>FIELD_ORDER.includes(s.tree?.[i])?s.tree[i]:''),herb:Array.from({length:3},(_,i)=>FIELD_ORDER.includes(s.herb?.[i])?s.herb[i]:'')},
   // A model's resting place is seen the moment it goes in the tank, so the observation is recorded with the test.
   float:{predictions:map(f.predictions,['air','solid'],['float','sink']),tested:unique(f.tested,['air','solid']),observed:Object.fromEntries(unique(f.tested,['air','solid']).map(m=>[m,FLOAT_RESULT[m]])),reason:f.reason==='air'?'air':''},
@@ -61,7 +79,9 @@ export function fieldBagPair(b){
 }
 export function fieldSteps(e,m){
  switch(m){
-  case 0:return [['shape','edge'].every(k=>e.leaves.scans.maple.includes(k)),FIELD_LEAVES.every(p=>e.leaves.edge[p.id]===(p.edge?'yes':'no'))];
+  // The tooth sort opens only after the six looks and the comparison, so a finished sort without them
+  // is a save from the earlier flow (maple practice only) and stays finished.
+  case 0:{const sorted=leavesSorted(e);return [sorted||!leafScansLeft(e).length&&leafCompared(e),sorted];}
   case 1:return [e.seasons.links.tree==='trunk'&&e.seasons.links.herb==='root',ordered(e.seasons.tree)&&e.seasons.clues.tree==='branches',ordered(e.seasons.herb)&&e.seasons.clues.herb==='rootbud'];
   case 2:return [Object.keys(e.float.predictions).length===2,['air','solid'].every(m=>e.float.tested.includes(m)),e.float.observed.air==='float'&&e.float.observed.solid==='sink'&&e.float.reason==='air'];
   case 3:return [FIELD_ZONES.every(z=>e.garden.environments[z]===FIELD_ENV[z]),Object.entries(FIELD_PLANTS).every(([p,env])=>FIELD_ENV[e.garden.plants[p]]===env),fieldGardenValid(e.garden)&&e.garden.testedKey===fieldGardenKey(e.garden)];
@@ -74,8 +94,10 @@ export const fieldMissionReady=(state,m)=>Number.isInteger(m)&&m>=0&&m<5&&fieldS
 const feedback=(u,message,success=false)=>{u.feedback=message;u.success=success;return message;};
 const removeValue=(m,value)=>{for(const k of Object.keys(m))if(m[k]===value)delete m[k];};
 export function applyFieldAction(state,ui,action,id=''){
+ // Actions a gate turns away (sorting before the comparison, answering a comparison that is over, the same answer tapped again) leave no response record.
+ const e0=fieldEvidence(state),turnedAway=action==='field-sort'&&!fieldSteps(e0,0)[0]||action==='field-compare-answer'&&(leafScansLeft(e0).length>0||leafCompared(e0)||e0.leaves.compare.answer===id);
  const before=JSON.stringify(state.fieldEvidence);
- const capture=fieldResponse(state,action,id);
+ const capture=turnedAway?null:fieldResponse(state,action,id);
  const result=applyFieldActionCore(state,ui,action,id);
  if(capture&&(before!==JSON.stringify(state.fieldEvidence)||ui.fieldMission?.feedback))capture(ui.fieldMission?.success===true);
  return result;
@@ -88,15 +110,35 @@ function applyFieldActionCore(state,ui,action,id=''){
  if(action==='field-scan'){
   const p=FIELD_LEAVES.find(p=>p.id===a);if(!p||!['shape','edge'].includes(b))return '';
   if(!e.leaves.scans[a].includes(b))e.leaves.scans[a].push(b);
+  // The spot just looked at stays marked on the picture, whether the lens or a button found it.
+  u.lastFound=a+':'+b;
   return feedback(u,b==='shape'?`${p.name}: ${p.shape}.`:`${p.name} 가장자리: ${p.edgeSeen}.`,true);
  }
  if(action==='field-sort'){
   const p=FIELD_LEAVES.find(p=>p.id===b);if(!p||a!=='edge'||!['yes','no'].includes(c))return '';
-  if(!['shape','edge'].every(k=>e.leaves.scans.maple.includes(k)))return feedback(u,'먼저 단풍나무의 모양과 가장자리를 돋보기로 살펴봐.');
+  if(!fieldSteps(e,0)[0])return feedback(u,leafScansLeft(e).length?`먼저 남은 ${leafScansLeft(e).length}곳을 돋보기로 살펴봐.`:'먼저 기준을 골라 두 잎을 비교해 봐.');
   e.leaves.edge[b]=c;u.selected='';const ok=c===(p.edge?'yes':'no');
   if(!ok)return feedback(u,'리피: 잎을 다시 골라 가장자리를 바구니의 설명과 비교해 봐.');
   const left=FIELD_LEAVES.filter(q=>e.leaves.edge[q.id]!==(q.edge?'yes':'no')).length;
   return feedback(u,left?`✓ ${p.name} · ${c==='yes'?'톱니 있음':'톱니 없음'}. 남은 카드 ${left}장.`:'✓ 톱니 기준으로 다 나눴어! 이제 다른 잎들의 모양을 비교하러 가자.',true);
+ }
+ if(action.startsWith('field-compare-')){
+  const cmp=e.leaves.compare,left=leafScansLeft(e).length;
+  if(left)return feedback(u,`먼저 남은 ${left}곳을 돋보기로 살펴봐.`);
+  // A comparison that is already right stays as the record; the step is over.
+  if(leafCompared(e))return '';
+  if(action==='field-compare-rule'){if(!COMPARE_FEATURE[a])return '';cmp.rule=a;cmp.answer='';u.feedback='';return '';}
+  if(action==='field-compare-leaf'){
+   if(!FIELD_LEAVES.some(p=>p.id===a))return '';
+   // A third pick replaces the leaf chosen first; tapping a chosen leaf again changes nothing, so a double tap is harmless.
+   if(!cmp.pair.includes(a)){cmp.pair=[...cmp.pair,a].slice(-2);cmp.answer='';u.feedback='';}return '';
+  }
+  if(action!=='field-compare-answer'||!['both','one','none'].includes(a))return '';
+  if(!cmp.rule)return feedback(u,'먼저 비교할 기준을 하나 골라 줘.');
+  if(cmp.pair.length<2)return feedback(u,'비교할 잎 두 장을 골라 줘.');
+  cmp.answer=a;
+  if(!leafCompared(e))return feedback(u,cmp.rule==='edge'?'리피: 크게 본 두 가장자리를 다시 봐. 톱니가 줄지어 있는지 하나씩 살펴봐.':'리피: 두 잎을 나란히 다시 봐. 폭과 길이를 하나씩 비교해 봐.');
+  return feedback(u,'맞아! '+leafCompareSummary(cmp),true);
  }
  if(action==='field-season-predict'){
   if(!['tree','herb'].includes(a)||!['roots','none'].includes(b)||e.seasons.predictions[a])return '';

@@ -50,6 +50,8 @@ export function fieldResponse(s,a,id) {
   const spec=(key,ok,label,phase='observation',value=y)=>(observedCorrect)=>add(s,m,'field:'+key,value,ok??observedCorrect,label,phase);
   switch(a){
     case 'field-sort':if(x!=='edge'||!['maple','pine','camellia'].includes(y)||!['yes','no'].includes(z)||!['shape','edge'].every(k=>e.leaves.scans.maple?.includes(k)))return;return spec(`sort:${x}:${y}`,z===(y!=='pine'?'yes':'no'),`${named(y)} · 톱니 분류`,'application',z==='yes'?'톱니 있음':'톱니 없음');
+    // The student's own comparison: the rule and the two leaves are theirs, so the record names them.
+    case 'field-compare-answer':{const c=e.leaves?.compare;if(!c?.rule||c.pair?.length!==2||!['both','one','none'].includes(x))return;const edge=c.rule==='edge';return spec(`compare:${c.rule}:${[...c.pair].sort().join('+')}`,undefined,`${c.pair.map(named).join('·')} · ${edge?'가장자리':'모양'} 기준 비교`,'application',({both:edge?'둘 다 톱니 있음':'둘 다 가늘고 길쭉함',one:edge?'한 잎만 톱니 있음':'한 잎만 가늘고 길쭉함',none:edge?'둘 다 톱니 없음':'둘 다 가늘고 길쭉하지 않음'})[x]);}
     case 'field-season-predict':if(e.seasons.predictions[x])return;return spec('season-predict:'+x,y==='roots',`${x==='tree'?'벚나무':'씀바귀'} 겨울 예상`,'prediction');
     case 'field-season-link':{const ok=y===(x==='tree'?'trunk':'root'),record=spec('season-link:'+x,ok,`${x==='tree'?'벚나무':'씀바귀'} 살아 있던 부분`);return ()=>{record();if(ok)revise(s,m,['field:season-predict:'+x],named('roots'));};}
     case 'field-season-clue':return spec('season-clue:'+x,y===(x==='tree'?'branches':'rootbud'),`${x==='tree'?'벚나무':'씀바귀'} 그림에서 고른 근거`);

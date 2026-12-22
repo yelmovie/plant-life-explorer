@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import {renderActivity} from '../src/learning.js';
 import {freshState} from '../src/model.js';
 import {normalizeFieldEvidence,fieldMissionReady,fieldBagPair,fieldSteps} from '../src/field-missions-state.js';
-import {fieldMissionAction,renderFieldMission,fieldFeedback} from '../src/field-missions.js';
+import {fieldMissionAction,renderFieldMission,fieldFeedback,fieldNextButton,fieldLockReason} from '../src/field-missions.js';
+import {LENS_SPOTS} from '../src/field-hands-leaf.js';
+import {lookAtLeaves} from './leaf-sort-fixture.mjs';
+import {observationRecord} from '../src/research-notebook.js';
 const setup=page=>{const s={page,fieldEvidence:normalizeFieldEvidence(null)},u={};return {s,u,act:(a,id)=>fieldMissionAction(s,u,a,id),drop:(item,target)=>fieldMissionAction(s,u,'field-place',`${item}|${target}`)};};
 test('버튼 모드 안내를 바꾸고 분류가 끝난 표본 버튼을 제외한다',()=>{
  const {s,u,act,drop}=setup(0);
  renderFieldMission(s,u);
- for(const region of ['shape','edge'])drop('lens',`scan:maple:${region}`);
+ lookAtLeaves(act);
  act('field-stage','1');
  assert.doesNotMatch(fieldFeedback(u).text,/버튼 보이기/,'버튼 방식 스위치는 설정에 있다');
  act('field-keys');
@@ -28,17 +31,66 @@ test('현장 기록은 손상값과 무관한 완료 플래그를 버리고 빈 
  assert.deepEqual(e.leaves.scans.maple,['shape','edge']);assert.equal(e.bag.tests[0].rolls,true);
  for(let i=0;i<5;i++)assert.equal(fieldMissionReady({fieldEvidence:e},i),false);
  assert.deepEqual(normalizeFieldEvidence(JSON.parse(JSON.stringify(e))),e);
+ assert.deepEqual(e.leaves.compare,{rule:'',pair:[],answer:''},'비교가 없던 기록은 빈 비교로 읽는다');
+ assert.deepEqual(normalizeFieldEvidence({leaves:{compare:{rule:'color',pair:['maple','maple','oak','pine','camellia'],answer:'both'}}}).leaves.compare,{rule:'',pair:['maple','pine'],answer:'both'});
+ assert.equal(normalizeFieldEvidence({leaves:{compare:{rule:'edge',pair:['maple'],answer:'one'}}}).leaves.compare.answer,'','잎 두 장이 없으면 답도 없다');
 });
-test('현장 잎 임무는 관찰 두 곳과 톱니 기준 한 번으로 끝난다',()=>{
+test('현장 잎 임무는 여섯 곳 관찰, 고른 기준의 두 잎 비교, 톱니 기준 나누기로 끝난다',()=>{
  const {s,u,act,drop}=setup(0);
  drop('leaf:maple','sort:edge:yes');assert.deepEqual(s.fieldEvidence.leaves.edge,{});
  for(const region of ['shape','edge'])drop('lens',`scan:maple:${region}`);
- assert.equal(fieldSteps(s.fieldEvidence,0)[0],true);assert.deepEqual(s.fieldEvidence.leaves.scans.pine,[]);
+ assert.equal(fieldSteps(s.fieldEvidence,0)[0],false,'단풍나무만 봐서는 관찰이 끝나지 않는다');
+ assert.equal(fieldLockReason(s),'관찰 4곳이 남았어');
+ assert.match(act('field-sort','edge:maple:yes'),/남은 4곳/);assert.match(act('field-compare-rule','edge'),/남은 4곳/);
+ assert.deepEqual(s.fieldEvidence.leaves.edge,{});assert.equal(s.fieldEvidence.leaves.compare.rule,'');
+ for(const id of ['pine','camellia'])for(const region of ['shape','edge'])act('field-drop',`scan:${id}:${region}`);
+ assert.equal(u.fieldMission.lastFound,'camellia:edge','버튼으로 본 곳도 지금 본 곳으로 남는다');
+ assert.equal(fieldLockReason(s),'두 잎 비교가 남았어');assert.match(act('field-sort','edge:maple:yes'),/두 잎을 비교/);
+ assert.equal(fieldSteps(s.fieldEvidence,0)[0],false);assert.match(fieldNextButton(s,u),/data-action="field-compare-open"[^>]*>두 잎 비교하기/);
+ assert.match(act('field-compare-answer','one'),/기준을 하나/);act('field-compare-rule','shape');assert.match(act('field-compare-answer','one'),/잎 두 장/);
+ for(const id of ['maple','camellia','pine'])act('field-compare-leaf',id);
+ assert.deepEqual(s.fieldEvidence.leaves.compare.pair,['camellia','pine'],'세 번째로 고른 잎은 먼저 고른 잎을 대신한다');
+ act('field-compare-leaf','pine');assert.deepEqual(s.fieldEvidence.leaves.compare.pair,['camellia','pine'],'고른 잎을 다시 눌러도 그대로다');
+ for(let i=0;i<3;i++)assert.match(act('field-compare-answer','both'),/나란히 다시 봐/);assert.equal(u.fieldMission.success,false);assert.equal(fieldSteps(s.fieldEvidence,0)[0],false);
+ assert.equal(s.learningRecords?.[0]?.responses['field:compare:shape:camellia+pine'].attempts,1,'같은 답을 연달아 눌러도 응답은 한 번이다');
+ assert.match(act('field-compare-answer','one'),/맞아! 소나무만 가늘고 길쭉해\. 모양으로 보면 서로 다른 무리야\./);assert.equal(u.fieldMission.success,true);
+ assert.equal(fieldSteps(s.fieldEvidence,0)[0],true);assert.equal(fieldLockReason(s),'톱니 기준 나누기가 남았어');
+ const kept=JSON.stringify(s.fieldEvidence.leaves.compare);act('field-compare-rule','edge');act('field-compare-leaf','maple');act('field-compare-answer','none');
+ assert.equal(JSON.stringify(s.fieldEvidence.leaves.compare),kept,'맞게 끝낸 비교는 기록으로 남고 바뀌지 않는다');
  for(const id of ['maple','pine'])drop('leaf:'+id,`sort:edge:${id==='pine'?'no':'yes'}`);
  assert.equal(fieldMissionReady(s,0),false);
  drop('leaf:camellia','sort:edge:yes');assert.deepEqual(s.fieldEvidence.leaves.narrow,{});
  assert.equal(fieldMissionReady(s,0),true);
- const full=Object.assign(freshState(),{screen:'activity',page:0,fieldEvidence:s.fieldEvidence});full.journeyRequired[0]=true;assert.match(renderActivity(full,{...u,activityMode:'field'},()=>''),/현장 임무 성공.*발견을 연구 노트에 담기/,'리피가 다음에 누를 곳을 알려 준다');
+ assert.equal(fieldLockReason(s),'');
+ const full=Object.assign(freshState(),{screen:'activity',page:0,fieldEvidence:s.fieldEvidence});full.journeyRequired[0]=true;const page=renderActivity(full,{...u,activityMode:'field'},()=>'');
+ assert.match(page,/현장 임무 성공.*발견을 연구 노트에 담기/,'리피가 다음에 누를 곳을 알려 준다');assert.doesNotMatch(page,/lock-reason/);
+});
+test('잎 그림에는 잎마다 겹치지 않는 가운데·가장자리 버튼이 있고 관찰 n/6과 남은 곳을 바로 보여 준다',()=>{
+ // 두 버튼의 중심은 그림 높이의 .48만큼 떨어져, 가장 작은 그림(110px)에서도 48px 원 두 개가 겹치지 않는다.
+ for(const [id,{shape,edge}] of Object.entries(LENS_SPOTS))assert.ok(Math.abs(shape[0][1]-edge[0][1])*110>=48+4,id);
+ const s=Object.assign(freshState(),{screen:'activity',page:0});s.journeyRequired[0]=true;const u={activityMode:'field'},act=(a,id)=>fieldMissionAction(s,u,a,id),view=()=>renderActivity(s,u,()=>'');
+ let html=view();
+ assert.equal((html.match(/class="leaf-spot /g)||[]).length,6);assert.match(html,/aria-label="관찰 0\/6"/);assert.match(html,/남은 곳 <b>6<\/b><span> · 단풍나무 2 · 소나무 2 · 동백나무 2<\/span>/);
+ assert.match(html,/<span class="lock-reason" id="field-lock-reason">[\s\S]*?관찰 6곳이 남았어<\/span><button class="btn primary "[^>]*aria-disabled="true" data-reason="관찰 6곳이 남았어\.[^"]*"[^>]*aria-describedby="field-lock-reason"/,'잠긴 까닭이 저장 버튼 옆에 보인다');
+ act('field-drop','scan:pine:shape');act('field-drop','scan:pine:shape');html=view();
+ assert.deepEqual(s.fieldEvidence.leaves.scans.pine,['shape'],'연달아 눌러도 한 번만 기록된다');
+ assert.match(html,/aria-label="관찰 1\/6"/);assert.match(html,/남은 곳 <b>5<\/b><span> · 단풍나무 2 · 소나무 1 · 동백나무 2<\/span>/);
+ assert.match(html,/class="leaf-spot found now" [^>]*data-spot="pine:shape" aria-label="소나무 가운데 다시 보기 · 살펴본 곳"><i aria-hidden="true">✓<\/i><span>가운데<\/span>/,'지금 본 곳이 그림 위에 표시된다');
+ lookAtLeaves((a,id)=>a==='field-scan'&&act(a,id));html=view();
+ assert.match(html,/aria-label="관찰 6\/6"/);assert.match(html,/data-scan-left role="status"><\/span>/);assert.match(html,/두 잎 비교가 남았어/);assert.match(html,/objective-next" data-action="field-compare-open"/);
+ act('field-compare-open');act('field-compare-rule','edge');act('field-compare-leaf','maple');act('field-compare-leaf','camellia');html=view();
+ assert.match(html,/class="leaf-compare [^"]*rule-edge"/);assert.equal((html.match(/class="compare-zoom"/g)||[]).length,2,'가장자리 기준은 두 가장자리를 크게 보여 준다');
+ assert.doesNotMatch(html,/톱니가 줄지어/,'답을 고르기 전에는 관찰 문장으로 답을 알려 주지 않는다');
+ act('field-compare-answer','both');html=view();
+ assert.match(html,/class="compare-result" role="status">✓ 가장자리 기준 · 둘 다 톱니가 있어\. 가장자리로 보면 같은 무리야\./);assert.match(html,/톱니 기준 나누기가 남았어/);
+ assert.equal(s.learningRecords[0].responses['field:compare:edge:camellia+maple'].last,'둘 다 톱니 있음');
+ assert.ok(observationRecord(s,0).includes('단풍나무·동백나무 · 가장자리 기준 비교: 둘 다 톱니가 있어. 가장자리로 보면 같은 무리야.'),'비교한 결과는 연구 노트의 관찰 기록에 담긴다');
+ act('field-compare-close');assert.match(view(),/data-lens-bench/,'돋보기로 다시 볼 수 있다');
+});
+test('예전 흐름(단풍나무 연습 뒤 톱니 나누기)으로 마친 기록은 그대로 완료다',()=>{
+ const old={page:0,fieldEvidence:normalizeFieldEvidence({leaves:{scans:{maple:['shape','edge']},edge:{maple:'yes',pine:'no',camellia:'yes'}}})};
+ assert.deepEqual(fieldSteps(old.fieldEvidence,0),[true,true]);assert.equal(fieldMissionReady(old,0),true);assert.equal(fieldLockReason(old),'');
+ assert.equal(fieldNextButton(old,{}),'');assert.match(renderFieldMission(old,{}),/aria-label="관찰 2\/6"/,'남은 잎은 원하면 더 살펴볼 수 있다');
 });
 test('계절 사진의 잘못된 연결과 중복 사진 순서는 증거가 되지 않는다',()=>{
  const {s,drop,act}=setup(2);act('field-season-clue','tree:branches');act('field-season-clue','herb:rootbud');drop('season:tree','link:tree:leaf');drop('season:herb','link:herb:root');

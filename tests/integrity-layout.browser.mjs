@@ -13,7 +13,7 @@ const scenarios=[['leaves',0],['classification',1],['season-records',3],['habita
 // Field missions in progress, so every hand tool (not just finished screens) is laid out.
 // Each entry: [selector, minimum px on both sides, must be reachable by touch].
 const hands=[
- [['[data-lens]',44,true],['[data-lens-leaf]',100,true],['.clue-drawer',44,false]],
+ [['[data-lens]',44,true],['[data-lens-leaf]',100,true],['.leaf-spot',48,false],['.clue-drawer',44,false]],
  [['[data-swipe-top]',44,true],['[data-swipe-bin]',44,true]],
  [['[data-swipe-top]',44,true],['[data-swipe-bin]',44,true]],
  [['.dig-cover',44,true],['[data-link-target]',100,true]],

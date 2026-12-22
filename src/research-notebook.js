@@ -1,7 +1,7 @@
 import {plantConceptMarkup} from './plant-concepts.js';
 import {assetImage} from './asset-catalog.js';
 import {missionDone,fieldBagReview,gardenReviewReady,BAG_REVIEW_ANSWERS,terrainCount,inventionEvidence,PLANTS,HABITAT_PLANTS,LEAF_PARTNER} from './model.js';
-import {normalizeFieldEvidence,FIELD_BAG_ROLES,FIELD_LEAVES} from './field-missions-state.js';
+import {normalizeFieldEvidence,FIELD_BAG_ROLES,FIELD_LEAVES,leafCompared,leafCompareSummary} from './field-missions-state.js';
 import {BUD_TOTAL,budsFoundCount} from './winter-buds.js';
 import {josa} from './josa.js';
 import {seasonArt,plantArt,icon} from './art.js';
@@ -52,7 +52,7 @@ export function observationRecord(s,i){
  switch(i){
   case 0:{
    const feature=k=>k==='shape'?'모양':'가장자리',group=(rule,answer)=>rule==='edge'?(answer==='yes'?'톱니 있음':'톱니 없음'):(answer==='yes'?'가늘고 긴 잎':'그 밖의 잎');
-   return [...(s.leafComparisonSeen?['벚나무·은행나무·강아지풀 잎을 확대해 비교했어.']:[]),...(s.leafPartner===LEAF_PARTNER?[partnerDiscovery]:[]),...FIELD_LEAVES.flatMap(p=>e.leaves.scans[p.id].map(k=>`${p.name} · ${feature(k)} 관찰 기록`)),...Object.entries(s.leafEvidence).flatMap(([id,v])=>Object.keys(v).map(k=>`${PLANTS.find(p=>p.id===id)?.name||id} · ${feature(k)} 관찰 기록`)),...['edge','narrow'].flatMap(rule=>[...FIELD_LEAVES.filter(p=>e.leaves[rule][p.id]).map(p=>`${p.name} · ${rule==='edge'?'가장자리':'모양'} 기준 분류: ${group(rule,e.leaves[rule][p.id])}`),...PLANTS.filter(p=>leafGroups(s)[rule]?.[p.id]).map(p=>`${p.name} · 새 표본 분류: ${group(rule,leafGroups(s)[rule][p.id])}`)])];
+   return [...(s.leafComparisonSeen?['벚나무·은행나무·강아지풀 잎을 확대해 비교했어.']:[]),...(s.leafPartner===LEAF_PARTNER?[partnerDiscovery]:[]),...FIELD_LEAVES.flatMap(p=>e.leaves.scans[p.id].map(k=>`${p.name} · ${feature(k)} 관찰 기록`)),...(leafCompared(e)?[`${e.leaves.compare.pair.map(id=>FIELD_LEAVES.find(p=>p.id===id).name).join('·')} · ${feature(e.leaves.compare.rule)} 기준 비교: ${leafCompareSummary(e.leaves.compare)}`]:[]),...Object.entries(s.leafEvidence).flatMap(([id,v])=>Object.keys(v).map(k=>`${PLANTS.find(p=>p.id===id)?.name||id} · ${feature(k)} 관찰 기록`)),...['edge','narrow'].flatMap(rule=>[...FIELD_LEAVES.filter(p=>e.leaves[rule][p.id]).map(p=>`${p.name} · ${rule==='edge'?'가장자리':'모양'} 기준 분류: ${group(rule,e.leaves[rule][p.id])}`),...PLANTS.filter(p=>leafGroups(s)[rule]?.[p.id]).map(p=>`${p.name} · 새 표본 분류: ${group(rule,leafGroups(s)[rule][p.id])}`)])];
   }
   case 1:return [...s.seasonalRecords.map(key=>{const [p,n]=key.split(':');return `${p==='cherry'?'벚나무':'씀바귀'} ${['다음 봄','여름','가을','겨울'][n]} 사진${s.seasonPhotos[key]?.underground?' · 땅속 포함':''}`;}),...(s.budsFound?.cherry?.length?[`벚나무 가지 끝 겨울눈 ${s.budsFound.cherry.length}개 찾음`]:[]),...(s.budsFound?.sowthistle?.length?['씀바귀 뿌리 머리 새눈 찾음']:[])];
   case 2:return [...(s.habitatCompareAnswer?['알로에는 두꺼운 잎에 물을 모아 두어 물이 적을 때 쓸 수 있어.']:[]),...e.float.tested.map(id=>`${id==='air'?'공기 방 모형: 수면에 뜸':'꽉 찬 모형: 바닥으로 내려감'}`),...(s.experiment.step>=4?[s.fieldBridges?.[2]&&e.float.reason==='air'?'현장에서 연 잎자루 단면: 공기 공간과 방울 관찰':'물속에서 누른 잎자루: 공기 방울 관찰']:[])];

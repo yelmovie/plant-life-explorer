@@ -1,4 +1,4 @@
-import {sortLeaves} from './leaf-sort-fixture.mjs';
+import {sortLeaves,lookAtLeaves} from './leaf-sort-fixture.mjs';
 // 남은 활동 안내: the left-panel list and the pointing hand follow pageReady() item by item on every page.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -89,7 +89,7 @@ test('가방 설계와 시험: 관찰 → 특징 → 예상, 비 뿌리기 → �
 test('현장 임무에서는 단계 목록이 체크리스트이고 손가락은 다음 도전 버튼이나 남은 단계만 가리킨다',()=>{
  const [s,u]=open(0,{activityMode:'field'});s.journeyRequired[0]=true;
  let g=activityGuide(s,u);assert.equal(g.field,true);assert.equal(g.items.length,2);assert.equal(g.target,null);assert.equal(renderRemaining(g),'');
- fieldMissionAction(s,u,'field-scan','maple:shape');fieldMissionAction(s,u,'field-scan','maple:edge');
+ lookAtLeaves((a,id)=>fieldMissionAction(s,u,a,id));
  html(s,u);g=activityGuide(s,u);assert.equal(g.items[0].done,true);assert.equal(u.fieldMission.stage,1);assert.equal(g.target,null,'the current step is done by hand');
  u.fieldMission.stage=0;g=activityGuide(s,u);assert.equal(g.target,'.objective-next');assert.match(html(s,u),/objective-next/);
  fieldMissionAction(s,u,'field-stage','2');assert.equal(u.fieldMission.stage,0);

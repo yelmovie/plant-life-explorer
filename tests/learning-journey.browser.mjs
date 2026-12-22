@@ -72,6 +72,10 @@ try{
  // Hand: the magnifier rests on the maple's centre and edge; the rest use the keyboard slots.
  await page.waitForFunction(()=>[...document.querySelectorAll('[data-lens-leaf] img')].every(i=>i.complete&&i.naturalWidth));
  await lens('maple','shape',[.5,.6]);await lens('maple','edge',[.33,.33]);
+ // The other four spots by their buttons on the pictures, then the comparison the student chooses (edge: maple and pine).
+ for(const [id,kind] of [['pine','shape'],['pine','edge'],['camellia','shape'],['camellia','edge']]){await page.locator(`.leaf-spot[data-spot="${id}:${kind}"]`).tap();await evidence(`JSON.parse(localStorage['green-garden-mvp-v2']).fieldEvidence.leaves.scans.${id}.includes('${kind}')`);}
+ await a('field-compare-open');await a('field-compare-rule','edge');await a('field-compare-leaf','maple');await a('field-compare-leaf','pine');await a('field-compare-answer','one');
+ await evidence(`JSON.parse(localStorage['green-garden-mvp-v2']).fieldEvidence.leaves.compare.answer==='one'`);
  // Hand: throw the top card (maple) into the wrong basket first.
  await stage(1);assert.equal(await page.locator('[data-swipe-top]').getAttribute('data-swipe-card'),'maple');
  await stroke(line(await center(page.locator('[data-swipe-top]')),await center(page.locator('[data-swipe-bin="no"]')),8));

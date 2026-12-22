@@ -44,7 +44,9 @@ try{
     const {freshState,PLANTS,recordFeature}=await import('/src/model.js');
     const {applyFieldAction,FIELD_LEAVES}=await import('/src/field-missions-state.js');
     const s=freshState();s.screen='activity';s.page=0;s.journeyRequired[0]=true;
-    for(const p of FIELD_LEAVES){for(const k of ['shape','edge'])applyFieldAction(s,{},'field-scan',`${p.id}:${k}`);for(const r of ['edge','narrow'])applyFieldAction(s,{},'field-sort',`${r}:${p.id}:${p[r]?'yes':'no'}`);}
+    const u={};for(const p of FIELD_LEAVES)for(const k of ['shape','edge'])applyFieldAction(s,u,'field-scan',`${p.id}:${k}`);
+    for(const [a,id] of [['field-compare-rule','edge'],['field-compare-leaf','maple'],['field-compare-leaf','pine'],['field-compare-answer','one']])applyFieldAction(s,u,a,id);
+    for(const p of FIELD_LEAVES)for(const r of ['edge','narrow'])applyFieldAction(s,u,'field-sort',`${r}:${p.id}:${p[r]?'yes':'no'}`);
     for(const p of PLANTS){recordFeature(s,p.id,'shape',p.id);recordFeature(s,p.id,'edge',p.edge?'yes':'no');}
     for(const rule of ['edge','narrow']){s.groupsByRule[rule]=Object.fromEntries(PLANTS.map(p=>[p.id,p[rule]?'yes':'no']));s.classificationEvidence[rule]='cherry';}
     s.leafPartner='cherry';s.groups={...s.groupsByRule.edge};localStorage.setItem('green-garden-mvp-v2',JSON.stringify(s));

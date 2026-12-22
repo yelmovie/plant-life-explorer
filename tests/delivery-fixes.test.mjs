@@ -5,9 +5,10 @@ import {freshState,restoreState,pageReady,presetTerrain} from '../src/model.js';
 import {learningAction} from '../src/learning.js';
 import {normalizeFieldEvidence} from '../src/field-missions-state.js';
 import {fieldMissionAction,renderFieldMission,renderFieldSteps} from '../src/field-missions.js';
+import {LEAVES_LOOKED} from './leaf-sort-fixture.mjs';
 
 test('톱니 기준은 크기와 상관없이 있음/없음 하나로 판정하고, 오답 힌트는 지금 기준의 단서만 준다',()=>{
- const s={page:0,fieldEvidence:normalizeFieldEvidence({leaves:{scans:{maple:['shape','edge']}}})};
+ const s={page:0,fieldEvidence:normalizeFieldEvidence({leaves:LEAVES_LOOKED})};
  const u={stage:1,mission:0},html=renderFieldMission(s,u);
  assert.doesNotMatch(html,/큰 톱니/);assert.match(html,/톱니가 있어/);assert.match(html,/톱니가 없어/);
  const wrong=fieldMissionAction(s,u,'field-place','leaf:camellia|sort:edge:no');

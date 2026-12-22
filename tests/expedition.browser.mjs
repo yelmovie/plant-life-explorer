@@ -146,6 +146,9 @@ try{
     await lensDrag('maple','shape');await lensDrag('maple','edge');
     for(const leaf of ['pine','camellia'])for(const region of ['shape','edge'])await keyboardPress(`[data-field-drop="scan:${leaf}:${region}"]`);
     await until(e=>['maple','pine','camellia'].every(l=>e.leaves.scans[l].length===2),'all six clues');
+    // then the student's own comparison: edge rule, maple and pine (only one of the two has teeth).
+    await tap('[data-action="field-compare-open"]');await tap('[data-action="field-compare-rule"][data-id="edge"]');for(const leaf of ['maple','pine'])await tap(`[data-action="field-compare-leaf"][data-id="${leaf}"]`);
+    await tap('[data-action="field-compare-answer"][data-id="one"]');await until(e=>e.leaves.compare.answer==='one','two leaves compared');
     // 2: flick cards; the first flick goes to the wrong basket and must be explained.
     await stage(1);assert.equal(await flickCard('no'),'maple');
     result.wrongFeedback=await wrongFeedback('가장자리를 바구니');assert.equal(await ready(0),false);

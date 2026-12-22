@@ -1,10 +1,10 @@
 import {assetImage} from './asset-catalog.js';
 import {icon,plantArt,seasonArt,bagArt} from './art.js';
 import {mountGardenHands} from './field-hands-garden.js';
-import {FIELD_LEAVES,FIELD_ZONES,FIELD_PLANTS,normalizeFieldEvidence,fieldSteps,fieldMissionReady,fieldBagKey,applyFieldAction,FIELD_BAG_VARIANTS} from './field-missions-state.js';
+import {FIELD_LEAVES,FIELD_ZONES,FIELD_PLANTS,normalizeFieldEvidence,fieldSteps,fieldMissionReady,fieldBagKey,applyFieldAction,FIELD_BAG_VARIANTS,leafScansLeft,leafCompared,leafCompareSummary} from './field-missions-state.js';
 import {mountFloatHands} from './field-hands-float.js';
 import {mountBagHands} from './field-hands-bag.js';
-import {mountLens,mountLeafSwipe} from './field-hands-leaf.js';
+import {mountLens,mountLeafSwipe,LENS_SPOTS,scanLeftText} from './field-hands-leaf.js';
 import {mountSeasonHands,timeDial,LINK_HANDLE,LINK_CUT,DIG_TOP,DIG_CELLS} from './field-hands-season.js';
 export {normalizeFieldEvidence,fieldMissionReady};
 const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
@@ -16,8 +16,8 @@ const plantNames={hyacinth:'부레옥잠',cherry:'벚나무',aloe:'알로에'};
 // Both models copy a water hyacinth leaf stalk: same outside, only the inside differs.
 const modelName=id=>id==='air'?'공기 방 모형':'꽉 찬 모형';
 const modelInside=id=>id==='air'?'속에 공기 방이 여러 개':'속을 흙으로 꽉 채웠어';
-const stages=[['돋보기로 관찰 연습','톱니 기준으로 나누기'],['살아 있는 부분 잇기','나무 시간 잇기','풀 시간 잇기'],['결과 예상하기','같은 수조에서 시험','관찰 결과 연결하기'],['비 내려 땅 살펴보기','알맞은 땅에 심기','정원에 비 내리기'],['예상하고 첫 비','세 가방에 비 내리기']];
-const objectives=[['관찰 연습 · 단풍나무의 가운데와 가장자리를 돋보기로 살펴봐.','표본 카드를 톱니가 있는 잎과 없는 잎으로 나눠 봐. 바구니를 눌러도 돼.'],['겨울에 살아 있는 부분을 다음 봄의 같은 부분에 이어 줘.','시간 다이얼을 돌려 같은 벚나무가 겨울을 지나 다시 자라는 모습을 지켜봐.','땅속 카메라로 씀바귀 뿌리를 보고, 봄에 새싹이 땅 위로 올라온 곳을 찾아 줘.'],['두 모형을 물에 넣으면 어떻게 될지 스위치로 예상해 줘.','두 모형을 같은 수조에 넣어 뜨는 모습을 비교해 봐.','잎자루를 잘라 공기 방을 보고, 떠 있던 모형과 이어 줘.'],['구름을 눌러 비를 내리고, 빗물이 고이는 곳·스며드는 곳·흘러가는 곳을 살펴봐.','세 식물을 각각 잘 살 수 있는 땅으로 옮겨 심어 줘.','정원에 비를 내려 세 식물이 잘 자라는지 확인해 봐.'],['구름을 눌러 보통 가방에 비를 내려 봐.','가방 카드를 톡 눌러 세 가방에 비를 내려 봐.']];
+const stages=[['여섯 곳 관찰하고 두 잎 비교','톱니 기준으로 나누기'],['살아 있는 부분 잇기','나무 시간 잇기','풀 시간 잇기'],['결과 예상하기','같은 수조에서 시험','관찰 결과 연결하기'],['비 내려 땅 살펴보기','알맞은 땅에 심기','정원에 비 내리기'],['예상하고 첫 비','세 가방에 비 내리기']];
+const objectives=[['세 잎의 가운데와 가장자리 여섯 곳을 돋보기로 살펴본 다음, 기준을 골라 두 잎을 비교해 봐.','표본 카드를 톱니가 있는 잎과 없는 잎으로 나눠 봐. 바구니를 눌러도 돼.'],['겨울에 살아 있는 부분을 다음 봄의 같은 부분에 이어 줘.','시간 다이얼을 돌려 같은 벚나무가 겨울을 지나 다시 자라는 모습을 지켜봐.','땅속 카메라로 씀바귀 뿌리를 보고, 봄에 새싹이 땅 위로 올라온 곳을 찾아 줘.'],['두 모형을 물에 넣으면 어떻게 될지 스위치로 예상해 줘.','두 모형을 같은 수조에 넣어 뜨는 모습을 비교해 봐.','잎자루를 잘라 공기 방을 보고, 떠 있던 모형과 이어 줘.'],['구름을 눌러 비를 내리고, 빗물이 고이는 곳·스며드는 곳·흘러가는 곳을 살펴봐.','세 식물을 각각 잘 살 수 있는 땅으로 옮겨 심어 줘.','정원에 비를 내려 세 식물이 잘 자라는지 확인해 봐.'],['구름을 눌러 보통 가방에 비를 내려 봐.','가방 카드를 톡 눌러 세 가방에 비를 내려 봐.']];
 
 function leafPicture(id){
  return assetImage('field_leaf_'+id,'field-leaf-picture leaf-'+id,true);
@@ -26,17 +26,32 @@ const edgeNote=p=>p.edgeSeen;
 function lensClue(p,kind,found,fresh){const text=kind==='shape'?`모양 · ${p.shape}`:`가장자리 · ${edgeNote(p)}`;return `<span class="lens-clue ${found?'found':''} ${fresh?'just-found':''}" data-clue="${p.id}:${kind}" data-text="✓ ${text}">${found?'✓ '+text:`? ${kind==='shape'?'잎 모양':'가장자리'}`}</span>`;}
 const sortLabel=answer=>answer==='yes'?'톱니가 있어':'톱니가 없어';
 const leafClue=(e,p)=>e.leaves.scans[p.id].includes('edge')?edgeNote(p):'그림에서 직접 살펴봐';
-// The clue drawer fills one notch per clue and slides open on the last one.
+// The drawer fills one notch per look (six in all) and slides open on the last one.
 function clueDrawer(e,u){
- const n=e.leaves.scans.maple.length,all=n===2,opening=all&&!!u.lastFound&&!u.drawerOpened;if(all)u.drawerOpened=true;
- return `<span class="clue-drawer ${all?'open':''} ${opening?'opening':''}" data-clue-gauge="${n}" role="status" aria-label="단풍나무 단서 ${n}/2"><span class="drawer-pop" aria-hidden="true">${FIELD_LEAVES.map(p=>leafPicture(p.id)).join('')}</span><span class="drawer-box" aria-hidden="true"><i></i></span><span class="drawer-meter" aria-hidden="true"><b>${all?'서랍이 열렸어!':`단서 ${n}/2`}</b><span class="clue-bar"><i style="width:${n/2*100}%"></i></span></span></span>`;
+ const n=6-leafScansLeft(e).length,all=n===6,opening=all&&!!u.lastFound&&!u.drawerOpened;if(all)u.drawerOpened=true;
+ return `<span class="clue-drawer ${all?'open':''} ${opening?'opening':''}" data-clue-gauge="${n}" role="status" aria-label="관찰 ${n}/6"><span class="drawer-pop" aria-hidden="true">${FIELD_LEAVES.map(p=>leafPicture(p.id)).join('')}</span><span class="drawer-box" aria-hidden="true"><i></i></span><span class="drawer-meter" aria-hidden="true"><b>관찰 ${n}/6</b><span class="clue-bar"><i style="width:${n/6*100}%"></i></span></span></span>`;
 }
-// The leaf itself is tapped (2026-11-18). These buttons are only the keyboard / 버튼으로 조작 path.
+// These buttons are only the keyboard / 버튼으로 조작 path; the spots on the picture are the usual way.
 const scanKeys=e=>`<div class="lens-fallback">${FIELD_LEAVES.map(p=>['shape','edge'].map(k=>target(`${e.leaves.scans[p.id].includes(k)?'✓ ':''}${p.name} ${k==='shape'?'잎 가운데 살펴보기':'가장자리 살펴보기'}`,'scan:'+p.id+':'+k,'field-hotspot')).join('')).join('')}</div>`;
-// Pulsing dots mark where to tap on the practice leaf until each clue is found.
-const scanDots=(p,s)=>p.id!=='maple'?'':['shape','edge'].filter(k=>!s.includes(k)).map(k=>`<span class="leaf-spark leaf-dot" data-spark="${p.id}:${k}" aria-hidden="true"></span>`).join('');
+// Two tap targets on each leaf picture, named where they are. A spot still to look at pulses, a seen one keeps a check,
+// and the one looked at last is marked as 지금 본 곳. mountLens places and sizes them so the two never overlap.
+const SPOT_NAME={shape:'가운데',edge:'가장자리'};
+const leafSpots=(p,s,u)=>['shape','edge'].map(k=>{const key=p.id+':'+k,found=s.includes(k);return `<button type="button" class="leaf-spot ${found?'found':''} ${u.lastFound===key?'now':''}" data-action="field-drop" data-id="scan:${key}" data-field-drop="scan:${key}" data-spot="${key}" aria-label="${p.name} ${SPOT_NAME[k]} ${found?'다시 보기 · 살펴본 곳':'살펴보기'}"><i aria-hidden="true">${found?'✓':''}</i><span>${SPOT_NAME[k]}</span></button>`;}).join('');
+// The closing comparison: the student picks the rule and two leaves, sees them side by side, and says what the rule shows.
+const COMPARE={shape:{name:'잎 모양',ask:'두 잎을 나란히 놓았어. <b>가늘고 길쭉한 잎</b>은 몇 장일까?',both:'둘 다 가늘고 길쭉해',one:'한 잎만 가늘고 길쭉해',none:'둘 다 가늘고 길쭉하지 않아'},edge:{name:'가장자리',ask:'두 가장자리를 크게 봤어. <b>톱니가 있는 잎</b>은 몇 장일까?',both:'둘 다 톱니가 있어',one:'한 잎만 톱니가 있어',none:'둘 다 톱니가 없어'}};
+function compareView(e){
+ const c=e.leaves.compare,done=leafCompared(e),rule=COMPARE[c.rule],pair=c.pair.map(id=>FIELD_LEAVES.find(p=>p.id===id)),ready=!!rule&&pair.length===2,off=done?'disabled':'';
+ const hint=!rule?'무엇을 기준으로 비교할까? <b>잎 모양</b>이나 <b>가장자리</b> 중에서 골라 줘.':!ready?`비교할 <b>잎 두 장</b>을 골라 줘.${pair.length?' 한 장 더!':''}`:rule.ask;
+ // 가장자리 shows each edge the way the magnifier did (enlarged around the edge spot, size in the CSS); 잎 모양 shows the whole leaves.
+ const figure=p=>{const [x,y]=LENS_SPOTS[p.id].edge[0];return `<figure class="compare-fig">${c.rule==='edge'?`<span class="compare-zoom" style="--x:${x};--y:${y}">${leafPicture(p.id)}</span>`:leafPicture(p.id)}<figcaption>${p.name}${done?`<small>✓ ${c.rule==='edge'?p.edgeSeen:p.shape}</small>`:''}</figcaption></figure>`;};
+ const pick=(action,id,on,label,cls='')=>`<button type="button" class="compare-chip ${cls} ${on?'on':''}" data-action="${action}" data-id="${id}" aria-pressed="${on}" ${off}>${label}</button>`;
+ return `<div class="leaf-compare ${done?'done':''} rule-${c.rule||'none'}" data-leaf-compare><p class="lens-hint season-hint"><span>${hint}</span></p><div class="compare-bar"><div class="compare-group" role="group" aria-label="비교할 기준"><b>기준</b>${['shape','edge'].map(k=>pick('field-compare-rule',k,c.rule===k,COMPARE[k].name)).join('')}</div><div class="compare-group" role="group" aria-label="비교할 잎 두 장"><b>잎 두 장</b>${FIELD_LEAVES.map(p=>pick('field-compare-leaf',p.id,c.pair.includes(p.id),leafPicture(p.id)+`<span>${p.name}</span>`,'compare-leaf')).join('')}</div>${btn('돋보기로 다시 보기','field-compare-close','','compare-back')}</div><div class="compare-stage">${ready?pair.map(figure).join('<span class="compare-vs" aria-hidden="true">↔</span>'):'<p class="compare-empty">기준 하나와 잎 두 장을 고르면 여기에 나란히 보여.</p>'}</div>${done?`<p class="compare-result" role="status">✓ ${rule.name} 기준 · ${leafCompareSummary(c)}</p>`:ready?`<div class="compare-answers" role="group" aria-label="비교한 결과 고르기">${['both','one','none'].map(k=>`<button type="button" class="btn mission-tool compare-answer ${c.answer===k?'missed':''}" data-action="field-compare-answer" data-id="${k}">${rule[k]}</button>`).join('')}</div>`:''}</div>`;
+}
 function leaves(e,u,stage){
- if(stage===0){const all=e.leaves.scans.maple.length===2;return `<div class="lens-bench" data-lens-bench><p class="lens-hint"><span>${all?'단서를 다 모았어! 서랍에서 나온 잎을 <b>나누러</b> 가 보자.':'단풍나무 잎의 <b>반짝이는 곳</b>을 톡 눌러 봐. 돋보기를 끌어도 돼.'}</span>${clueDrawer(e,u)}</p><div class="field-leaf-tray">${FIELD_LEAVES.map(p=>{const s=e.leaves.scans[p.id];return `<article class="field-specimen"><h3>${p.name}</h3><div class="lens-leaf" data-lens-leaf="${p.id}">${leafPicture(p.id)}${s.map(k=>`<span class="leaf-spark ${u.lastFound===p.id+':'+k?'fresh':''}" data-spark="${p.id}:${k}" aria-hidden="true"></span>`).join('')}${scanDots(p,s)}</div><div class="lens-clues">${['shape','edge'].map(k=>lensClue(p,k,s.includes(k),u.lastFound===p.id+':'+k)).join('')}</div></article>`;}).join('')}</div><div class="field-lens" data-lens aria-hidden="true"><div class="field-lens-glass"><img alt=""></div><span class="field-lens-ring"></span></div>${scanKeys(e)}</div>`;}
+ if(stage===0){
+  const left=leafScansLeft(e);if(!left.length&&u.compareOpen)return compareView(e);
+  const hint=left.length?'잎마다 <b>가운데</b>와 <b>가장자리</b>를 톡 눌러 봐. 돋보기를 끌어도 돼.':leafCompared(e)?'여섯 곳을 살펴보고 두 잎도 비교했어.':'여섯 곳을 다 봤어! 오른쪽 아래 <b>두 잎 비교하기</b>를 눌러 줘.';
+  return `<div class="lens-bench" data-lens-bench><p class="lens-hint"><span>${hint}</span><span class="scan-left" data-scan-left role="status">${scanLeftText(FIELD_LEAVES.map(p=>[p.name,2-e.leaves.scans[p.id].length]))}</span>${clueDrawer(e,u)}</p><div class="field-leaf-tray">${FIELD_LEAVES.map(p=>{const s=e.leaves.scans[p.id];return `<article class="field-specimen"><h3>${p.name}</h3><div class="lens-leaf" data-lens-leaf="${p.id}">${leafPicture(p.id)}${leafSpots(p,s,u)}</div><div class="lens-clues">${['shape','edge'].map(k=>lensClue(p,k,s.includes(k),u.lastFound===p.id+':'+k)).join('')}</div></article>`;}).join('')}</div><div class="field-lens" data-lens aria-hidden="true"><div class="field-lens-glass"><img alt=""></div><span class="field-lens-ring"></span><span class="field-lens-where" data-lens-where></span></div>${scanKeys(e)}</div>`;}
  const thrown=u.leafThrown;u.leafThrown='';
  const placed=p=>e.leaves.edge[p.id]===(p.edge?'yes':'no'),deck=FIELD_LEAVES.filter(p=>!placed(p));
  const card=(p,i)=>`<div class="swipe-card ${i===0&&thrown===p.id?'bounced':''}" ${i===0?'data-swipe-top':''} data-swipe-card="${p.id}" style="--i:${i}" aria-hidden="true">${leafPicture(p.id)}<strong>${p.name}</strong><small class="leaf-token-clue">${leafClue(e,p)}</small></div>`;
@@ -139,17 +154,26 @@ export function fieldTodo(state,ui,page=state.page){
 }
 // 다음 도전 sits outside the scrolling workspace, pinned to the main panel's bottom-right corner on every stage.
 export function fieldNextButton(state,ui,page=state.page){
- const t=fieldTodo(state,ui,page);if(!t?.currentDone)return '';
+ const t=fieldTodo(state,ui,page),m=Math.floor(page/2),u=ui.fieldMission;
+ // With all six looks in, the comparison opens from the same corner 다음 도전 uses.
+ if(t&&!t.currentDone)return m===0&&stageOf(u,0)===0&&!u?.compareOpen&&!leafScansLeft(normalizeFieldEvidence(state.fieldEvidence)).length?btn('두 잎 비교하기 '+icon('arrow',18),'field-compare-open','','primary objective-next'):'';
+ if(!t?.currentDone)return '';
  return btn((t.i===stageOf(ui.fieldMission,Math.floor(page/2))+1?'다음 도전 ':`${t.i+1}번 임무로 가기 `)+icon('arrow',18),'field-stage',String(t.i),'primary objective-next');
 }
 export function renderFieldMission(state,ui,page=state.page){
  const mission=Math.floor(page/2);if(mission<0||mission>4)return '';
  const e=normalizeFieldEvidence(state.fieldEvidence),u=ui.fieldMission??={},done=fieldSteps(e,mission);
- if(u.mission!==mission){u.mission=mission;u.stage=Math.max(0,done.findIndex(v=>!v));u.selected='';u.feedback='';}
+ if(u.mission!==mission){u.mission=mission;u.stage=Math.max(0,done.findIndex(v=>!v));u.selected='';u.feedback='';u.compareOpen=false;}
  const stage=stageOf(u,mission);
  if(u.keys===undefined)u.keys=!!ui.keysMode;
  const views=[leaves,seasons,floatLab,garden,invention];
  return `<section class="field-mission mission-${mission} ${u.keys?'keys-on':''}" aria-label="리피와 현장 탐구"><div class="mission-workspace">${views[mission](e,u,stage)}</div></section>`;
+}
+// Why the field's save button (발견을 연구 노트에 담기) is still locked, in words shown beside it. Leaf drawer only.
+export function fieldLockReason(state,page=state.page){
+ if(Math.floor(page/2)!==0)return '';
+ const e=normalizeFieldEvidence(state.fieldEvidence),[looked,sorted]=fieldSteps(e,0),left=leafScansLeft(e).length;
+ return sorted?'':looked?'톱니 기준 나누기가 남았어':left?`관찰 ${left}곳이 남았어`:'두 잎 비교가 남았어';
 }
 // The step list and Leafy's reply live in the activity's left "오늘의 연구" panel.
 export function renderFieldSteps(state,ui,page=state.page){
@@ -183,6 +207,7 @@ function dropAction(item,targetId){
 export function fieldMissionAction(state,ui,action,id=''){
  if(action==='field-cancel'){if(ui.fieldMission)ui.fieldMission.selected='';return '';}
  if(action==='field-keys'){const u=ui.fieldMission??={};u.keys=!u.keys;u.feedback='';u.success=false;u.selected='';return '';}
+ if(action==='field-compare-open'||action==='field-compare-close'){const u=ui.fieldMission??={};u.compareOpen=action==='field-compare-open';u.feedback='';u.success=false;return '';}
  if(action==='field-cut'){(ui.fieldMission??={}).floatCut=true;return '';}
  // Pushing the floating model under is optional play; it is remembered only so 자동 진행 shows it once.
  if(action==='field-push'){(ui.fieldMission??={}).floatPushed=true;return '';}
