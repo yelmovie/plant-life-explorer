@@ -1222,9 +1222,9 @@ body .note-quiz > summary small { margin-left: 4px; padding: 2px 7px; border-rad
   /* 4 정원: 세 땅이 장면 높이를 채운다. */
   #app .field-mission-view .garden-field .field-restoration { margin: 0; }
   #app .field-mission-view .garden-field .field-garden-zone { min-height: calc(var(--stage-h) - 150px); }
+  /* 그림표·식물 카드 줄이 위에 생기면 땅 칸을 그만큼 낮춰 아래(땅 그림)가 잘리지 않게 한다. */
+  #app .field-mission-view .garden-cards ~ .garden-field .field-garden-zone { min-height: calc(var(--stage-h) - 230px); }
   #app .field-mission-view .garden-field .field-garden-zone.bare { background: linear-gradient(#efe4cfb8, #c9a97fd9); }
-  /* 비 뒤 평평한 흙땅은 스며든 물로 흙빛이 짙어진다. */
-  #app .field-mission-view .garden-field .field-garden-zone.bare.after-rain.zone-meadow { background: linear-gradient(#d2bfa2b8, #8e6a47e6); }
   #app .field-mission-view .garden-field .field-plant-space { flex: none; display: grid; place-items: center; min-width: 60%; min-height: 110px; margin: auto 0; font-size: 20px; }
   #app .field-mission-view .garden-cloud-btn { min-height: 84px; width: min(100%, 520px); font-size: 26px; }
   #app .field-mission-view .garden-cloud-art { width: 92px; height: 54px; }

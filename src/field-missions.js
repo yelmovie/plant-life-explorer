@@ -101,6 +101,7 @@ function floatLab(e,u,stage){
 // ran off) on each bed and the ground names show once all three are on; plant cards go onto the matching ground
 // (a wrong bed shakes the card back); one more cloud tap rains on the finished garden.
 const BED={pond:'움푹 파인 낮은 땅',meadow:'평평한 흙땅',ridge:'높고 비탈진 땅'};
+const BED_PICTURE={pond:['garden_bed_hollow','garden_bed_hollow_pool'],meadow:['garden_bed_flat','garden_bed_flat_soaked'],ridge:['garden_bed_slope','garden_bed_slope_runoff']};
 const RAINED={water:'빗물이 고여 있어',grass:'빗물이 흙에 스며들었어',dry:'빗물이 흘러가 말라 있어'};
 const TAG={water:['garden_tag_pool','고였어'],grass:['garden_tag_soak','스며들었어'],dry:['garden_tag_runoff','흘러갔어']};
 const tagArt=env=>`${assetImage(TAG[env][0],'garden-tag-picture',true)}<span>${TAG[env][1]}</span>`;
@@ -114,8 +115,8 @@ function garden(e,u,stage){
  const cards=stage===1?`<div class="garden-cards">${Object.entries(plantNames).filter(([id])=>!g.plants[id]).map(([id,n])=>source(`${plantArt(id)}<span>${n}</span>`,'plant:'+id,u,'garden-card')).join('')||'<p class="garden-done">세 식물을 모두 심었어!</p>'}</div>`
   :tagging?`<div class="garden-cards garden-tags">${['water','grass','dry'].filter(env=>!placedEnv.has(env)).map(env=>source(tagArt(env),'environment:'+env,u,'garden-card garden-tag')).join('')}</div>`:'';
  const zones=FIELD_ZONES.map(z=>{const env=g.environments[z],p=Object.keys(FIELD_PLANTS).find(p=>g.plants[p]===z),named=!!env&&grounded;
-  // The high slope reads as a slope before its name; after a rain it keeps the trails the water ran down (the trail fades in during the rain).
-  const wetSlope=stage===0&&(!!u.gardenRainN||tagging),bed=z==='ridge'&&!named?assetImage('garden_bed_slope','zone-bed-picture',true)+(wetSlope?assetImage('garden_bed_slope_runoff','zone-bed-picture bed-trace',true):''):'';
+  // Each bed reads as its shape before its name (hollow, flat, slope); after a rain it keeps what the water did (pooled, soaked in, ran off), fading in during the rain.
+  const wet=stage===0&&(!!u.gardenRainN||tagging),[dry,after]=BED_PICTURE[z],bed=!named?assetImage(dry,'zone-bed-picture',true)+(wet?assetImage(after,'zone-bed-picture bed-trace',true):''):'';
   const ground=named?assetImage('habitat_'+env,'zone-ground-picture',true):bed;
   const label=named?`<strong>${envNames[env]}</strong><small class="field-zone-name">${RAINED[env]}</small>`:`<strong>${BED[z]}</strong>${env?`<span class="zone-tag">${tagArt(env)}</span>`:`<small class="field-zone-name">${tagging?'그림표를 붙여 줘':'비를 기다리는 땅'}</small>`}`;
   const inner=`<i class="zone-state" data-zone="${z}" data-env="${env||''}" data-plant="${p||''}" hidden></i><span class="zone-ground" aria-hidden="true">${ground}</span><span class="zone-water" aria-hidden="true"></span>${label}${p?plantArt(p)+`<span>${plantNames[p]}</span>`:stage===1?'<span class="field-plant-space">여기에 심기</span>':''}`;

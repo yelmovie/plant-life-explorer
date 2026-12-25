@@ -101,7 +101,7 @@ function designItems(s){
 }
 function testItems(s,u){
  // The hand stays on the cloud at home (never over a spot button); the tip follows the play: weak spots first, then the both-parts bag.
- if(fieldBagReview(s))return [item('bag-why','비구름으로 가방의 약한 곳 찾기',pageReady(s,9),{target:'.cloud-review .cloud-home .review-cloud',tip:cloudFound(u?.bagCloud)?'두 부품 가방의 입구 위와 천 위에 비를 내려 봐':'구름을 가방의 입구나 천 위로 옮겨 봐'})];
+ if(fieldBagReview(s))return [item('bag-why','비구름으로 가방의 약한 곳 찾기',pageReady(s,9),{anchor:'side',target:'.cloud-review .cloud-home .review-cloud',tip:cloudFound(u?.bagCloud)?'두 부품 가방의 입구 위와 천 위에 비를 내려 봐':'구름을 가방의 입구나 천 위로 옮겨 봐'})];
  const last=currentTrial(s),pair=comparisonPair(s),proof=inventionEvidence(s),finished=s.design.surface==='lotus'&&s.design.cover==='flap';
  let target=null,tip='',anchor;
  if(u.testing){tip='비가 내리는 중…';}
@@ -138,7 +138,7 @@ export function activityGuide(s,u={}){
  const target=ready?null:next?.target||null,tip=ready?'다 했어! 아래 버튼을 눌러 봐':next?.tip||'';
  // A wrong reason locks the choices (learning.js choiceLockOf): the hand and the bubble point at the lit place to look at again.
  const lock=!field&&!ready&&u.choiceLock?.page===p&&u.choiceLock.kit?.locked?u.choiceLock:null;
- if(lock)return {field,ready,items,next,left,target:lock.look,tip:'빛나는 곳을 눌러 다시 봐',anchor:'in'};
+ if(lock)return {field,ready,items,next,left,target:lock.look,tip:'빛나는 곳을 눌러 다시 봐',anchor:'mid'};
  return {field,ready,items,next,left,target,tip,anchor:next?.anchor||'in'};
 }
 
@@ -173,7 +173,11 @@ export function mountGuideFinger(main,guide){
   // 'edge': the fingertip touches the bottom edge of a picture or a row, so no single choice is singled out.
   // 'ask': the fingertip rests on the first words of a question and the hand hangs above it, never over the answers.
   const edge=guide.anchor==='edge',askLine=guide.anchor==='ask';
-  const x=t.left-m.left+(askLine?Math.min(26,t.width*.5):t.width*.5),below=t.top-m.top+(edge?t.height+4:t.height*.78),above=t.top-m.top+(edge?-4:askLine?Math.min(18,t.height*.5):t.height*.22);
+  // 'side': a small target (the rain cloud) is pointed at from its right, so the hand covers no bag name; 'mid': the tip rests mid-card, above the card's name.
+  const sideX=t.right-m.left-6,side=guide.anchor==='side'&&sideX+76<=m.width,mid=guide.anchor==='mid'||guide.anchor==='side'&&!side;
+  el.classList.toggle('side',side);
+  if(side){el.classList.remove('above','flip');el.style.left=`${Math.round(sideX)}px`;el.style.top=`${Math.round(t.top-m.top+t.height*.5)}px`;return;}
+  const x=t.left-m.left+(askLine?Math.min(26,t.width*.5):t.width*.5),below=t.top-m.top+(edge?t.height+4:mid?t.height*.5:t.height*.78),above=t.top-m.top+(edge?-4:askLine?Math.min(18,t.height*.5):mid?t.height*.5:t.height*.22);
   // The hand sits below the target; near the bottom of the frame (or on a question line with room above) it comes from above.
   const fromAbove=below+70>m.height||(askLine&&above>=76);el.classList.toggle('above',fromAbove);
   el.style.left=`${Math.round(x)}px`;el.style.top=`${Math.round(fromAbove?above:below)}px`;

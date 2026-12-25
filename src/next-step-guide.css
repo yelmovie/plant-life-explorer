@@ -44,6 +44,8 @@
 #app .guide-finger.above .guide-finger-tip { top: auto; bottom: 40px; border-radius: 12px 12px 12px 4px; }
 #app .guide-finger.above.flip .guide-finger-tip { border-radius: 12px 12px 4px 12px; }
 @keyframes guide-finger-tap { 0%, 100% { transform: translate(-50%, -2px) rotate(-16deg); } 50% { transform: translate(-50%, 6px) rotate(-16deg) scale(.95); } }
+#app .guide-finger.side > svg { transform: translate(-50%, -2px) rotate(-74deg); animation-name: guide-finger-tap-side; }
+@keyframes guide-finger-tap-side { 0%, 100% { transform: translate(-50%, -2px) rotate(-74deg); } 50% { transform: translate(calc(-50% - 7px), -2px) rotate(-74deg) scale(.95); } }
 @keyframes guide-finger-tap-above { 0%, 100% { transform: translate(-50%, -4px) rotate(164deg); } 50% { transform: translate(-50%, -12px) rotate(164deg) scale(.95); } }
 @keyframes guide-finger-jump { 0% { transform: translate(-50%, -2px) rotate(-16deg); } 40% { transform: translate(-50%, -16px) rotate(-16deg) scale(1.25); } 100% { transform: translate(-50%, -2px) rotate(-16deg); } }
 @keyframes guide-hand-tap { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
