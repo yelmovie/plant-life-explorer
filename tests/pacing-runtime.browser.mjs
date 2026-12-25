@@ -91,6 +91,8 @@ try{
   await waitForTrials(1);
   assert.deepEqual((await trials()).map(t=>t.key),['plain:open']);
   await action(page,'field-stage','1');
+  // 12-25: step 2 opens with a water drop on plain cloth and on the lotus leaf before the lotus bags open.
+  for(const id of ['surface:cloth','surface:lotus'])await action(page,'field-drop',id);
   await action(page,'field-bag-try','lotus:open');
   await page.waitForFunction(()=>document.querySelector('[data-bag-stage].raining [data-rain-count] b')?.textContent==='10');
   await action(page,'back');
@@ -103,6 +105,7 @@ try{
   await action(page,'map-overview');
   await page.locator('.world-node[data-id="4"] .world-label').tap();
   await action(page,'enter-mission');
+  if(await page.locator('.leaf-drop-bench').count())for(const id of ['surface:cloth','surface:lotus'])await action(page,'field-drop',id);
   for(const [index,key] of ['lotus:open','plain:flap','lotus:flap'].entries()){
    await action(page,'field-bag-try',key);
    await waitForTrials(index+2);
@@ -113,11 +116,11 @@ try{
   assert.deepEqual(results.map(t=>t.rolls),[false,true,false,true]);
   await page.locator('.learning-footer [data-action="journey-mode"][data-id="explore"]').tap();
   await page.locator('.bag-review-board').waitFor();
-  assert.equal(await page.locator('.field-review-trial').count(),4);
-  await action(page,'bag-review-answer','surface');
+  assert.equal(await page.locator('.cloud-bag').count(),2);
+  await action(page,'bag-cloud','lotus:cloth');
   const complete=page.locator('.learning-footer [data-action="complete"]');
   assert.equal(await complete.getAttribute('aria-disabled'),'true');
-  await action(page,'bag-review-answer','both');
+  for(const id of ['lotus:opening','cover:cloth','both:opening'])await action(page,'bag-cloud',id);
   await page.screenshot({path:fileURLToPath(new URL('bag-results.png',output)),animations:'disabled'});
   await complete.tap();
   await page.locator('#dialog[open] [data-action="reward-map"]').waitFor();

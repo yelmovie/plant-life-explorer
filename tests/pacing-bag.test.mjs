@@ -21,8 +21,11 @@ test('현장 시험 결과에 대한 한 응답으로 가방 기록을 마치고
  assert.equal(fieldMissionReady(s,4),true);assert.equal(s.fieldEvidence.bag.tests.length,4);
  carryFieldEvidence(s,4);s.page=9;
  assert.equal(pageReady(s,9),false);
- learningAction(s,u,'bag-review-answer','surface');assert.equal(pageReady(s,9),false);
- learningAction(s,u,'bag-review-answer','both');assert.equal(testValid(s),true);assert.equal(pageReady(s,9),true);
+ learningAction(s,u,'bag-review-answer','both');assert.equal(pageReady(s,9),false,'고르기 단추로는 마칠 수 없다');assert.equal(s.learningRecords[4].responses['core:bag-review'],undefined,'구름 놀이 없이 부른 답은 기록되지 않는다');
+ learningAction(s,u,'bag-cloud','both:opening');assert.equal(pageReady(s,9),false,'약한 곳 두 곳을 찾기 전에는 두 부품 가방이 없다');
+ learningAction(s,u,'bag-cloud','lotus:cloth');assert.match(u.activityFeedback,/뽀송/);learningAction(s,u,'bag-cloud','lotus:opening');assert.match(u.activityFeedback,/젖었어/);
+ learningAction(s,u,'bag-cloud','cover:opening');assert.match(u.activityFeedback,/뽀송/);learningAction(s,u,'bag-cloud','cover:cloth');assert.match(u.activityFeedback,/젖었어/);assert.equal(pageReady(s,9),false);
+ learningAction(s,u,'bag-cloud','both:cloth');assert.equal(testValid(s),true);assert.equal(pageReady(s,9),true);
  assert.equal(pageReady(restoreState(JSON.stringify(s)),9),true);assert.deepEqual(s.tests,[]);assert.equal(s.testPrediction,'surface');
  assert.match(renderActivity(s,{activityMode:'explore'},()=>''),/그래서 둘 다 필요해!/);
  act('field-bag-reset');assert.equal(fieldMissionReady(s,4),false);assert.equal(pageReady(s,9),false);

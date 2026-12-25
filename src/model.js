@@ -177,6 +177,11 @@ export function gardenReviewPlant(s){
 export function gardenReviewReady(s){
  return !!gardenReviewPlant(s)&&s.gardenReview.explained===true&&gardenPlaced(s);
 }
+// 12-25 bag review play: a rain cloud over one spot of a bag. Same wet rules as the field rain test: the lotus surface
+// rolls the rain off the cloth but the open mouth lets it in; the cover closes the mouth but plain cloth soaks it up.
+export const CLOUD_BAGS={lotus:{surface:'lotus',cover:'open',name:'연잎 겉면만'},cover:{surface:'plain',cover:'flap',name:'덮개만'},both:{surface:'lotus',cover:'flap',name:'두 부품 모두'}};
+export const cloudWet=(bag,spot)=>bag==='lotus'?spot==='opening':bag==='cover'?spot==='cloth':false;
+export const cloudFound=c=>!!(c?.seen?.['lotus:opening']&&c.seen['cover:cloth']);
 export const BAG_REVIEW_ANSWERS={
  surface:'겉면만 있으면 입구로도 비가 안 들어와.',
  cover:'덮개만 있으면 천에도 비가 안 스며들어.',

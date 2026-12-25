@@ -1,6 +1,6 @@
 import {assetImage} from './asset-catalog.js';
 import {bagArt,icon} from './art.js';
-import {designKey,testValid,comparisonPair,inventionEvidence,currentTrial,fieldBagReview,BAG_REVIEW_ANSWERS} from './model.js';
+import {designKey,testValid,comparisonPair,inventionEvidence,currentTrial,fieldBagReview,BAG_REVIEW_ANSWERS,CLOUD_BAGS,cloudFound} from './model.js';
 const esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const WAIT='aria-disabled="true" data-reason="비가 그친 뒤에 바꿀 수 있어."';
 const button=(label,action,id='',selected=false,disabled=false)=>`<button class="btn ${selected?'selected':'soft'}" data-action="${action}" data-id="${id}" aria-pressed="${selected}" ${disabled?WAIT:''}>${label}</button>`;
@@ -60,20 +60,22 @@ function testSummary(s,u){
  const name=t=>t.surface==='plain'&&t.cover==='open'?'처음 가방':[t.surface==='lotus'?'+ 연잎 겉면':'',t.cover==='flap'?'+ 덮개':''].filter(Boolean).join(' ');
  return `<div class="learning-layout test-layout invention-summary"><section class="learning-scene"><div class="summary-bag"><div class="compact-bag" data-spatial="bag">${bagArt(s.design)}</div><div class="notebook-result">${assetImage('notebook_dry')}<span>공책 뽀송!</span></div></div><div class="summary-records">${s.tests.slice(-3).map(t=>`<article class="summary-trial"><strong>${name(t)}</strong><span class="result-chip ${t.clean?'good':''}">물방울 ${t.clean?'굴러감':'남음'}</span><span class="result-chip ${t.dry?'good':''}">공책 ${t.dry?'뽀송':'젖음'}</span></article>`).join('')}</div></section><aside class="learning-note"><h2>발명 완성!</h2><div class="invention-proof summary-proof"><span class="done">✓ 연잎 겉면 · 물방울을 굴려 보내</span><span class="done">✓ 덮개 · 입구로 오는 비를 막아</span></div><details class="test-history"><summary>내 예상과 시험 기록</summary><p class="prediction-note">${predictionLine(s)}</p></details><div class="idea-application"><p>이 아이디어를 또 어디에 쓸까?</p>${button('비옷','idea-apply','coat',u.application==='coat')}${button('탐험 신발','idea-apply','shoes',u.application==='shoes')}<span>${u.application==='coat'?'겉은 물방울을 보내고, 후드로 틈을 가리면 어떨까?':u.application==='shoes'?'신발 겉면과 물이 들어오는 입구를 따로 살펴보자.':''}</span></div></aside></div>`;
 }
+// 12-25: the review is a play, not a text choice. The cloud is dragged (or a spot is pressed) over a bag's mouth or cloth and
+// rain falls only there. Once both weak spots are found, the both-parts bag comes out; raining on it finishes the review.
 function renderFieldBagReview(s,u,review){
- const done=s.bagReviewAnswer==='both';
- const names=['보통 가방','연잎 겉면만','덮개만','두 부품 모두'];
- const cards=review.trials.map((trial,i)=>`<article class="field-review-trial ${trial.notebookDry?'dry':''}">
-  <h2>${names[i]}</h2>${bagArt(trial)}
-  <div class="bag-review-evidence"><span>물방울 ${trial.rolls?'굴러감':'남음'}</span>
-  <b>공책 ${trial.notebookDry?'뽀송':'젖음'}</b></div>
- </article>`).join('');
- return `<div class="learning-layout"><section class="learning-scene"><div class="work-board field-review-board bag-review-board">
-    <div class="field-review-trials">${cards}</div>
-  ${done?`<p class="field-review-result" role="status" tabindex="-1">${icon('check',20)} ${BAG_REVIEW_ANSWERS.both} <b>그래서 둘 다 필요해!</b></p>`: `
-   <p class="bag-review-question">공책을 지키려면 두 부품이 왜 다 필요할까?</p>
-   <div class="field-review-choices">${['surface','both','cover'].map(id=>[id,BAG_REVIEW_ANSWERS[id]]).map(([id,label])=>button(label,'bag-review-answer',id)).join('')}</div>
-   ${u.activityFeedback?`<p class="field-review-feedback" role="status">${esc(u.activityFeedback)}</p>`:''}`}
+ const done=s.bagReviewAnswer==='both',c=u.bagCloud||{seen:{},last:{}},found=done||cloudFound(c);
+ const cloud=`<span class="review-cloud" data-drag="cloud" aria-hidden="true"></span>`;
+ const card=bag=>{const b=CLOUD_BAGS[bag],last=c.last?.[bag],here=c.at?.startsWith(bag+':')?c.at.split(':')[1]:'';
+  const spot=(id,label)=>`<button type="button" class="cloud-spot spot-${id} ${here===id?'is-raining':''} ${c.seen?.[bag+':'+id]?'tried':''}" data-action="bag-cloud" data-id="${bag}:${id}" data-drop="bag-spot">${label}</button>`;
+  return `<article class="cloud-bag ${last?(last.wet?'wet':'dry'):''}" data-cloud-bag="${bag}"><h2>${b.name}</h2>
+   <div class="cloud-bag-pic">${bagArt(b)}${done?'':spot('opening','입구 위')+spot('cloth','천 위')}${here?`<span class="cloud-at at-${here}">${cloud}<i class="cloud-rain"></i></span>`:''}</div>
+   <div class="cloud-note">${last?`${assetImage(last.wet?'notebook_wet':'notebook_dry','',true).replace(/alt="[^"]*"/,'alt=""')}<b>공책 ${last.wet?'젖음':'뽀송'}</b>`:'<b class="cloud-wait">아직 비가 안 왔어</b>'}</div></article>`;};
+ const say=done?`${icon('check',20)} ${BAG_REVIEW_ANSWERS.both} <b>그래서 둘 다 필요해!</b>`:found?'두 가방의 약한 곳을 찾았어! 두 부품을 모두 단 가방에도 비를 내려 봐.':'비구름을 끌어 가방의 입구나 천 위에 놓아 봐. 공책이 젖는 곳을 찾아!';
+ return `<div class="learning-layout"><section class="learning-scene"><div class="work-board field-review-board bag-review-board cloud-review">
+   <p class="${done?'field-review-result':'bag-review-question'}" ${done?'role="status" tabindex="-1"':''}>${say}</p>
+   ${done||c.at?'':`<div class="cloud-home">${cloud}</div>`}
+   <div class="cloud-bags" style="--n:${found?3:2}">${['lotus','cover',...(found?['both']:[])].map(card).join('')}</div>
+   ${u.activityFeedback&&!done?`<p class="field-review-feedback" role="status">${esc(u.activityFeedback)}</p>`:''}
  </div></section></div>`;
 }
 export function renderTests(s,u){

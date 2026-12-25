@@ -6,6 +6,8 @@ import {readFileSync} from 'node:fs';
 import {freshState,restoreState,testDesign,HABITAT_PLANTS} from '../src/model.js';
 import {fieldMissionAction} from '../src/field-missions.js';
 import {carryFieldEvidence} from '../src/field-bridge.js';
+// The bag review ends only through the cloud play: both weak spots, then rain on the both-parts bag.
+const cloudPlay=(s,u={})=>{for(const id of ['lotus:opening','cover:cloth','both:opening'])learningAction(s,u,'bag-cloud',id);};
 import {renderTests,renderDesign,predictionLine,predictionRecord} from '../src/invention.js';
 import {learningAction,renderActivity} from '../src/learning.js';
 import {renderResearchNotebook,notebookEntry} from '../src/research-notebook.js';
@@ -27,7 +29,7 @@ const text=html=>html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 test('A. 첫 예상이 틀리면 첫 예상·시험 결과·결론을 따로 쓰고 "시험으로 생각을 고쳤어"라고 기록한다',()=>{
  const {s}=bagRun('surface');
  carryFieldEvidence(s,4);
- s.page=9;assert.doesNotMatch(predictionLine(s),CLAIMS);learningAction(s,{},'bag-review-answer','both');
+ s.page=9;assert.doesNotMatch(predictionLine(s),CLAIMS);cloudPlay(s);
  const rows=predictionRecord(s);
  assert.deepEqual(rows.map(r=>r.kind),['prediction','result','conclusion','change']);
  assert.equal(rows[0].text,'연잎 겉면만 바꾸면 돼.','첫 예상은 학생이 고른 그대로');
@@ -44,7 +46,7 @@ test('A. 첫 예상이 틀리면 첫 예상·시험 결과·결론을 따로 쓰
 
 test('B. 첫 예상이 맞으면 "예상을 시험으로 확인했어"만 쓰고 생각을 고쳤다고 쓰지 않는다',()=>{
  const {s}=bagRun('cover');
- carryFieldEvidence(s,4);s.page=9;learningAction(s,{},'bag-review-answer','both');
+ carryFieldEvidence(s,4);s.page=9;cloudPlay(s);
  const page=text(predictionLine(s));
  assert.match(page,/입구로 오는 비도 막아야 해\..*알아낸 것 연잎 겉면과 덮개가 함께.*예상을 시험으로 확인했어\./);
  assert.doesNotMatch(page,/생각을 고쳤어/);
@@ -65,10 +67,10 @@ test('C. 시험 도중 새로고침하면 첫 예상과 한 시험만 남고, �
  assert.deepEqual(rows.map(r=>r.kind),['prediction','result'],'결론과 생각 수정은 아직 없다');
  assert.equal(rows[1].text,'처음 가방 공책 젖음 → 연잎 겉면 공책 젖음');
  const u={};for(const [a,id] of [['field-bag-upgrade','cover'],['field-bag-test',''],['field-bag-upgrade','surface'],['field-bag-test','']])fieldMissionAction(back,u,a,id);
- carryFieldEvidence(back,4);back.page=9;assert.doesNotMatch(predictionLine(back),CLAIMS);learningAction(back,u,'bag-review-answer','both');
+ carryFieldEvidence(back,4);back.page=9;assert.doesNotMatch(predictionLine(back),CLAIMS);cloudPlay(back,u);
  assert.match(predictionLine(back),/시험으로 생각을 고쳤어/);
  // A repeated click does not add trials or a second revision.
- learningAction(back,u,'bag-review-answer','both');
+ cloudPlay(back,u);
  assert.equal(back.fieldEvidence.bag.tests.length,4);assert.equal(back.learningRecords[4].responses['field:bag-prediction'].changes,1);
 });
 

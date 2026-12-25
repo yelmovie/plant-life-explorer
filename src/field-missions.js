@@ -1,7 +1,7 @@
 import {assetImage} from './asset-catalog.js';
 import {icon,plantArt,seasonArt,bagArt} from './art.js';
 import {mountGardenHands} from './field-hands-garden.js';
-import {FIELD_LEAVES,FIELD_ZONES,FIELD_PLANTS,normalizeFieldEvidence,fieldSteps,fieldMissionReady,fieldBagKey,applyFieldAction,FIELD_BAG_VARIANTS,leafScansLeft,leafCompared,leafCompareSummary} from './field-missions-state.js';
+import {FIELD_LEAVES,FIELD_ZONES,FIELD_PLANTS,normalizeFieldEvidence,fieldSteps,fieldMissionReady,fieldBagKey,applyFieldAction,FIELD_BAG_VARIANTS,leafScansLeft,leafCompared,leafCompareSummary,leafDropSeen} from './field-missions-state.js';
 import {mountFloatHands} from './field-hands-float.js';
 import {mountBagHands} from './field-hands-bag.js';
 import {mountLens,mountLeafSwipe,LENS_SPOTS,scanLeftText} from './field-hands-leaf.js';
@@ -140,6 +140,11 @@ function invention(e,u,stage){
  const rainBtn=`<div class="lens-fallback">${btn(icon('drop')+' 비 내리기','field-bag-test','','')}</div>`;
  if(stage===0)return `<div class="bag-bench rain-bench bag-desk">${bagHint(last?'처음 가방은 공책이 젖었어. 이제 다른 가방 세 개에 비를 내려 보자!':u.keys?'아래의 <b>비 내리기</b> 버튼으로 보통 가방을 시험해 봐.':'구름을 <b>톡</b> 눌러 보통 가방에 비를 내려 봐.')}${rainStage(b,!last,last?'공책이 젖었어…':'')}<div class="bag-results">${trials(b,fresh)}</div>${rainBtn}</div>`;
  // Step 2: three ready-made bags. One tap puts a bag on the stand and rains on it; its card keeps the result.
+ // Step 2 starts at the drop desk: plain cloth on the left (before), the lotus leaf on the right (after).
+ if(stage===1&&!leafDropSeen(e,u)){
+  const d=u.leafDrop||{},spot=(id,img,name,result)=>target(`${assetImage(img,'',true)}<b>${name}</b><small>${d[id]?result:'여기에 톡!'}</small>${d[id]?'<i class="drop-bead" aria-hidden="true"></i>':''}`,'surface:'+id,`leaf-drop-spot drop-${id} ${d[id]?'seen':''}`);
+  return `<div class="bag-bench leaf-drop-bench bag-desk">${bagHint(u.keys?'<b>물방울</b> 버튼을 고른 다음 <b>보통 천</b>이나 <b>연잎</b> 버튼을 눌러 줘.':'물방울을 끌어 보통 천과 연잎 위에 떨어뜨려 봐. 무엇이 다를까?')}<div class="leaf-drop-row">${spot('cloth','cloth_swatch','보통 천','스며들었어')}${source('<i class="drop-bead" aria-hidden="true"></i><span>물방울</span>','drop:water',u,'leaf-drop-token')}${spot('lotus','lotus_leaf_whole','연잎','또르르 굴러갔어')}</div></div>`;
+ }
  if(stage===1){
   const both=fieldSteps(e,4)[1],auto=!!u.bagAutoRain&&untested,left=FIELD_BAG_VARIANTS.filter(k=>!b.tests.some(t=>t.key===k)).length;
   const hint=both?'세 가방을 다 시험했어! 이제 네 가방의 결과를 나란히 볼 수 있어.':auto?'같은 비 10방울이 내려. 공책이 어떻게 될까?':untested?'구름을 <b>톡</b> 눌러 이 가방에 비를 내려 봐.':`가방 카드를 <b>톡</b> 누르면 그 가방에 비가 내려. 남은 가방 <b>${left}개</b>`;
@@ -153,8 +158,9 @@ export const fieldStageLabels=m=>stages[m]||[];
 const DEFAULT_FEEDBACK='표본을 눌러 살펴봐.';
 const BUTTON_FEEDBACK='버튼으로 해 보자. 아래에서 표본이나 도구를 고른 다음, 원하는 곳의 버튼을 눌러 줘.';
 // A first-guess screen comes before the step's main task; the objective names only what is on screen.
-const objective=(e,m,stage)=>stage===0&&m===1&&!['tree','herb'].every(k=>e.seasons.predictions[k])?'먼저 예상 · 겨울에 잎이 보이지 않을 때 땅속은 어떨지 두 식물마다 골라 줘.'
- :stage===0&&m===4&&!e.bag.prediction?'먼저 예상 · 비가 와도 공책이 젖지 않으려면 무엇을 바꿔야 할지 골라 줘.':objectives[m][stage];
+const objective=(e,m,stage,u)=>stage===0&&m===1&&!['tree','herb'].every(k=>e.seasons.predictions[k])?'먼저 예상 · 겨울에 잎이 보이지 않을 때 땅속은 어떨지 두 식물마다 골라 줘.'
+ :stage===0&&m===4&&!e.bag.prediction?'먼저 예상 · 비가 와도 공책이 젖지 않으려면 무엇을 바꿔야 할지 골라 줘.'
+ :stage===1&&m===4&&!leafDropSeen(e,u)?'물방울을 보통 천과 연잎 위에 떨어뜨려 봐.':objectives[m][stage];
 const stageOf=(u,mission)=>Number.isInteger(u?.stage)&&u.stage>=0&&u.stage<stages[mission].length?u.stage:0;
 // The first field step still to do (any order), so the screen can point the student at it.
 export function fieldTodo(state,ui,page=state.page){
@@ -191,13 +197,13 @@ export function renderFieldSteps(state,ui,page=state.page){
  const e=normalizeFieldEvidence(state.fieldEvidence),done=fieldSteps(e,mission),u=ui.fieldMission??{},stage=stageOf(u,mission);
  // The select-then-place (.lens-fallback) buttons for touch users are switched on here.
  const keysBtn=`<button type="button" class="btn mission-tool objective-keys" data-action="field-keys" aria-pressed="${!!u.keys}">${u.keys?'버튼 접기':'버튼 보이기'}</button>`;
- return `<div class="mission-journey today-steps">${stages[mission].map((label,i)=>`<button class="mission-step ${i===stage?'active':''} ${done[i]?'done':''} ${done[stage]&&i===done.findIndex(v=>!v)?'next-up':''}" data-action="field-stage" data-id="${i}" ${i===stage?'aria-current="step"':''}><b>${done[i]?icon('check',16):i+1}</b><span>${label}</span></button>`).join('')}</div><p class="field-objective sr-only">${objective(e,mission,stage)}</p><div class="field-step-tools">${mission===0&&stage===0?'':keysBtn}</div>`;
+ return `<div class="mission-journey today-steps">${stages[mission].map((label,i)=>`<button class="mission-step ${i===stage?'active':''} ${done[i]?'done':''} ${done[stage]&&i===done.findIndex(v=>!v)?'next-up':''}" data-action="field-stage" data-id="${i}" ${i===stage?'aria-current="step"':''}><b>${done[i]?icon('check',16):i+1}</b><span>${label}</span></button>`).join('')}</div><p class="field-objective sr-only">${objective(e,mission,stage,u)}</p><div class="field-step-tools">${mission===0&&stage===0?'':keysBtn}</div>`;
 }
 // The 버튼으로 조작 switch is in 설정 (2026-11-18); the footer keeps only the objective for screen readers.
 export function fieldObjective(state,ui,page=state.page){
  const mission=Math.floor(page/2);if(mission<0||mission>4)return '';
  const e=normalizeFieldEvidence(state.fieldEvidence),u=ui.fieldMission??{},stage=stageOf(u,mission);
- return `<p class="field-objective sr-only">${objective(e,mission,stage)}</p>`;
+ return `<p class="field-objective sr-only">${objective(e,mission,stage,u)}</p>`;
 }
 export const fieldFeedback=ui=>({text:ui.fieldMission?.feedback||(ui.fieldMission?.keys?BUTTON_FEEDBACK:DEFAULT_FEEDBACK),success:!!ui.fieldMission?.success});
 
@@ -212,6 +218,7 @@ function dropAction(item,targetId){
  if(zone==='reason'&&kind==='reason')return ['field-model-reason',x];
  if(zone==='environment'&&kind==='environment')return ['field-place-environment',`${a}:${x}`];
  if(zone==='plant'&&kind==='plant')return ['field-place-plant',`${a}:${x}`];
+ if(zone==='surface'&&kind==='drop')return ['field-leaf-drop',x];
  return null;
 }
 export function fieldMissionAction(state,ui,action,id=''){
@@ -225,7 +232,7 @@ export function fieldMissionAction(state,ui,action,id=''){
  if(action==='field-drop'||action==='field-place'){
   const [picked,targetId]=action==='field-place'?String(id).split('|'):[ui.fieldMission?.selected||'',id];
   // The magnifier is the only tool in the scan step, so tapping a scan spot uses it directly.
-  const t=String(targetId),item=picked||(t.startsWith('scan:')?'lens':t.startsWith('link:')?'season:'+t.split(':')[1]:'');
+  const t=String(targetId),item=picked||(t.startsWith('scan:')?'lens':t.startsWith('surface:')?'drop:water':t.startsWith('link:')?'season:'+t.split(':')[1]:'');
   const mapped=dropAction(item,targetId);if(mapped)return applyFieldAction(state,ui,...mapped);
   const u=ui.fieldMission??={};u.success=false;return u.feedback=item?'리피: 이 도구가 필요한 자리를 찾아 줘.':'먼저 옮길 도구나 표본을 하나 골라 줘.';
  }

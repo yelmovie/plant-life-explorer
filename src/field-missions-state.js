@@ -90,6 +90,9 @@ export function fieldSteps(e,m){
   default:return [false,false,false];
  }
 }
+// 12-25: step 2 of the bag opens with one water drop on plain cloth (soaks in) and on a lotus leaf (rolls off); the
+// lotus bags wait for it. Screen state only, so the save format is unchanged; a save that rained on a lotus bag has seen it.
+export const leafDropSeen=(e,u)=>!!(u?.leafDrop?.lotus&&u.leafDrop.cloth)||e.bag.tests.some(t=>t.surface==='lotus');
 export const fieldMissionReady=(state,m)=>Number.isInteger(m)&&m>=0&&m<5&&fieldSteps(normalizeFieldEvidence(state.fieldEvidence),m).every(Boolean);
 const feedback=(u,message,success=false)=>{u.feedback=message;u.success=success;return message;};
 const removeValue=(m,value)=>{for(const k of Object.keys(m))if(m[k]===value)delete m[k];};
@@ -207,10 +210,16 @@ function applyFieldActionCore(state,ui,action,id=''){
   b.design[a]=on?(a==='surface'?'plain':'open'):value;b.delivered='';return feedback(u,`${a==='surface'?'연잎 겉면을':'덮개를'} ${on?'떼었어':'달았어'}! 구름을 눌러 비를 내려 봐.`,true);
  }
  // A bag card puts that ready-made bag on the stand; its rain starts by itself (no attaching or removing parts).
+ if(action==='field-leaf-drop'){
+  if(!['lotus','cloth'].includes(a))return '';(u.leafDrop??={})[a]=true;
+  const said=a==='lotus'?'연잎 위 물방울은 또르르 굴러떨어졌어.':'보통 천 위 물방울은 스며들었어.';
+  return feedback(u,said+(leafDropSeen(e,u)?' 이제 가방 카드를 골라 비를 내려 봐.':a==='lotus'?' 보통 천에도 떨어뜨려 봐.':' 연잎에도 떨어뜨려 봐.'),true);
+ }
  if(action==='field-bag-try'){
   const bag=e.bag,[surface,cover]=String(id).split(':'),key=`${surface}:${cover}`;if(!FIELD_BAG_VARIANTS.includes(key))return '';
   if(!bag.prediction)return feedback(u,'비를 내리기 전에 무엇을 바꾸면 될지 먼저 예상해 줘.');
   if(!bag.tests.length)return feedback(u,'먼저 처음 가방에 비를 내려 봐. 그래야 무엇이 달라지는지 견줄 수 있어.');
+  if(surface==='lotus'&&!leafDropSeen(e,u))return feedback(u,'먼저 연잎과 보통 천에 물방울을 떨어뜨려 봐.');
   bag.design={surface,cover};bag.delivered='';
   if(bag.tests.at(-1)?.key===key)return feedback(u,`${BAG_NAMES[key]} 가방은 방금 비를 맞았어. 다른 가방 카드를 눌러 봐.`);
   u.bagAutoRain=true;return feedback(u,`${BAG_NAMES[key]} 가방을 올렸어. 같은 비가 내려!`,true);

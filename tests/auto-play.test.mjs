@@ -67,13 +67,13 @@ test('현장 3: 비만 한 번 내리고 그림표 붙이기 전에서 멈추며
 test('현장 4: 예상 전에는 멈추고, 예상 뒤에는 처음 가방과 세 가방에 비를 내린 뒤 답 고르기 앞에서 멈춘다',()=>{
  const blank=fieldSetup(4);assert.equal(nextAutoStep(blank.s,blank.u),null);
  const {s,u,act}=fieldSetup(4);act('field-bag-predict','surface');
- assert.deepEqual(drive(s,u),[['field-bag-test',''],['field-stage','1'],['field-bag-try','lotus:open'],['field-bag-test',''],['field-bag-try','plain:flap'],['field-bag-test',''],['field-bag-try','lotus:flap'],['field-bag-test','']]);
+ assert.deepEqual(drive(s,u),[['field-bag-test',''],['field-stage','1'],['field-leaf-drop','cloth'],['field-leaf-drop','lotus'],['field-bag-try','lotus:open'],['field-bag-test',''],['field-bag-try','plain:flap'],['field-bag-test',''],['field-bag-try','lotus:flap'],['field-bag-test','']]);
  assert.deepEqual(fieldSteps(s.fieldEvidence,4),[true,true]);assert.equal(u.fieldMission.stage,1,'답을 고르는 단계로는 넘어가지 않는다');
  assert.equal(s.fieldEvidence.bag.delivered,'','자동으로 까닭을 기록하지 않는다');
  assert.deepEqual(s.fieldEvidence.bag.prediction,'surface','처음 예상은 그대로다');
  // A card the student tapped is rained on first, then the bags still left.
- const later=fieldSetup(4,1);later.act('field-bag-predict','cover');later.act('field-bag-test');later.act('field-bag-try','lotus:flap');
- assert.deepEqual(drive(later.s,later.u),[['field-bag-test',''],['field-bag-try','lotus:open'],['field-bag-test',''],['field-bag-try','plain:flap'],['field-bag-test','']]);
+ const later=fieldSetup(4,1);later.act('field-bag-predict','cover');later.act('field-bag-test');later.act('field-bag-try','plain:flap');
+ assert.deepEqual(drive(later.s,later.u),[['field-bag-test',''],['field-leaf-drop','cloth'],['field-leaf-drop','lotus'],['field-bag-try','lotus:open'],['field-bag-test',''],['field-bag-try','lotus:flap'],['field-bag-test','']]);
 });
 
 test('활동 화면이 아니면 자동 진행은 아무것도 하지 않는다',()=>{

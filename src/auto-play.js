@@ -1,5 +1,5 @@
 import {designKey,currentTrial,testValid} from './model.js';
-import {FIELD_LEAVES,FIELD_BAG_VARIANTS,normalizeFieldEvidence,fieldSteps,fieldBagKey,fieldGardenKey,fieldGardenValid} from './field-missions-state.js';
+import {FIELD_LEAVES,FIELD_BAG_VARIANTS,leafDropSeen,normalizeFieldEvidence,fieldSteps,fieldBagKey,fieldGardenKey,fieldGardenValid} from './field-missions-state.js';
 // 자동 진행: returns the next hands-on step ([action,id]) of the current screen, or null.
 // Only observation steps (looking, testing, watching) run here. Sorting, predictions, linking, design changes and
 // answer choices are the student's own; the steps stop right before them.
@@ -22,6 +22,7 @@ function fieldStageStep(e,u,m,stage){
   if(stage===0)return b.tests.length?null:['field-bag-test',''];
   // A bag already on the stand gets its rain; then each bag card not yet rained on, in order.
   if(b.tests.at(-1)?.key!==fieldBagKey(b.design))return ['field-bag-test',''];
+  if(!leafDropSeen(e,u))return ['field-leaf-drop',u?.leafDrop?.cloth?'lotus':'cloth'];
   const next=FIELD_BAG_VARIANTS.find(k=>!b.tests.some(t=>t.key===k));return next?['field-bag-try',next]:null;
  }
  return null;

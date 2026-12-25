@@ -371,6 +371,7 @@ document.addEventListener('change',e=>{if(e.target.id==='season-range')action('s
 document.addEventListener('input',e=>{if(e.target.id==='music-volume'){setMusicVolume(Number(e.target.value));$('#music-volume-value').textContent=`${getMusicVolume()}%`;}if(e.target.id==='sfx-volume'){setSfxVolume(Number(e.target.value));$('#sfx-volume-value').textContent=`${getSfxVolume()}%`;}if(e.target.id==='season-range'){state.season=SEASON_STOPS[Number(e.target.value)];$('#season-art').innerHTML=seasonArt(state.seasonPlant,state.season,state.underground&&(![3,4].includes(state.season)||!!state.seasonPrediction[state.seasonPlant]));$('#season-label').textContent=state.season===0?'다음 해 봄':SEASONS[state.season];$('#season-caption').textContent='시간을 움직이며 같은 식물의 변화를 살펴봐.';}});
 // Mouse, pen and fingers share one card drag onto [data-drop] (native HTML drag ignores fingers on many tablets).
 installCardDrag((id,el,at)=>{
+ if(id==='cloud'){if(el.isConnected&&el.dataset.drop==='bag-spot')action('bag-cloud',el.dataset.id,el);return;}
  if(id.startsWith('leaf:')){
   if(!el.isConnected||el.dataset.drop!=='group')return;
   const [rule,group]=el.dataset.id.split(':');

@@ -1,5 +1,5 @@
 import {recordResponse} from './learning-records.js';
-import {pageReady,LEAF_PARTNER,LEAF_SORT_RULES,activeLeafRule,canPickLeafPartner,leafSortAttempt,HABITAT_COMPARE_PLANT,seasonReviewAttempt,fieldBagReview,gardenReviewReady,gardenReviewPlant,HABITAT_PLANTS,BAG_REVIEW_ANSWERS} from './model.js';
+import {pageReady,LEAF_PARTNER,LEAF_SORT_RULES,activeLeafRule,canPickLeafPartner,leafSortAttempt,HABITAT_COMPARE_PLANT,seasonReviewAttempt,fieldBagReview,gardenReviewReady,gardenReviewPlant,HABITAT_PLANTS,BAG_REVIEW_ANSWERS,cloudFound} from './model.js';
 import {josa} from './josa.js';
 const plantNames={cherry:'벚나무',ginkgo:'은행나무',grass:'강아지풀',hyacinth:'부레옥잠',aloe:'알로에',sowthistle:'씀바귀',maple:'단풍나무',pine:'소나무',camellia:'동백나무'};
 const labels={yes:'톱니 있음',no:'톱니 없음',roots:'뿌리가 남음',none:'아무것도 없음',bubbles:'공기 방울이 나옴',air:'공기',soil:'흙',water:'물가',grass:'들판',dry:'건조 구역',growth:'살아 있던 부분에서 다시 자람',gone:'모두 사라짐',roll:'겉면의 물방울이 굴러감',close:'입구도 저절로 막힘',surface:'겉면',cover:'입구 덮개',float:'뜸',sink:'가라앉음',trunk:'줄기와 뿌리',root:'뿌리',leaf:'새로 나온 잎',branches:'겨울눈에서 새잎과 꽃이 나옴',rootbud:'뿌리가 살아 있어 땅 위로 새싹이 남',color:'꽃 색깔만 같음',pond:'물이 고이는 자리',meadow:'물이 배어드는 자리',ridge:'물이 빠지는 자리'};
@@ -37,7 +37,8 @@ export function coreResponse(s,u,a,id) {
       return spec('garden-site:'+planted.id,id===planted.id,'정원에서 고른 자리의 까닭','application',answer.reason);
     }
     case 'bag-review-answer':
-      if(s.page!==9||!fieldBagReview(s)||s.bagReviewAnswer||!Object.hasOwn(BAG_REVIEW_ANSWERS,id))return;
+      // Only the cloud play answers (both weak spots, then rain on the both-parts bag); a bare call records nothing.
+      if(s.page!==9||!fieldBagReview(s)||s.bagReviewAnswer||id!=='both'||!cloudFound(u?.bagCloud)||!u.bagCloud.last?.both)return;
       {const record=spec('bag-review',id==='both','두 가방 부품이 필요한 까닭','application',BAG_REVIEW_ANSWERS[id]);return ()=>{record();if(id==='both')revise(s,4,['field:bag-prediction','core:bag-prediction'],'입구로 오는 비도 막아야 함');};}
     case 'garden-answer':if(!Number.isInteger(s.garden[selected]))return;return spec('garden:'+selected,id===selected&&s.terrain[s.garden[selected]]===({hyacinth:'water',aloe:'dry',cherry:'grass'})[selected],`${josa(named(selected),'을/를')} 심은 까닭`,'application');
     case 'design-answer':if(!s.design.observed&&!s.design.linked)return;return spec('design-answer',id==='roll','연잎의 특징을 쓰는 방법');

@@ -1,7 +1,7 @@
 import {createChoiceLock} from './choice-lock.js';
 import {canIssueGardenCertificate} from './certificate.js';
 import {coreResponse} from './response-tracking.js';
-import {PLANTS,HABITAT_PLANTS,HABITATS,HABITAT_COMPARE_PLANT,PAGES,SEASONS,pageReady,fieldSeasonReview,fieldBagReview,SEASON_REVIEW,seasonReviewPlant,seasonReviewDone,seasonReviewAttempt,singleFieldRecord,gardenReviewReady,gardenReviewPlant,BAG_REVIEW_ANSWERS,gardenSnapshot,gardenPlants,missionDone,gardenPlaced,gardenValid,comparisonPair,canFinish,presetTerrain,LEAF_PARTNER,addMiss,awardStamp,terrainReady,TERRAIN_MIN,misplacedPlants,misfitNote,LEAF_SORT_RULES,placedLeafGroup,leafSortDone,activeLeafRule,canPickLeafPartner,leafSortAttempt} from './model.js';
+import {CLOUD_BAGS,cloudWet,cloudFound,PLANTS,HABITAT_PLANTS,HABITATS,HABITAT_COMPARE_PLANT,PAGES,SEASONS,pageReady,fieldSeasonReview,fieldBagReview,SEASON_REVIEW,seasonReviewPlant,seasonReviewDone,seasonReviewAttempt,singleFieldRecord,gardenReviewReady,gardenReviewPlant,BAG_REVIEW_ANSWERS,gardenSnapshot,gardenPlants,missionDone,gardenPlaced,gardenValid,comparisonPair,canFinish,presetTerrain,LEAF_PARTNER,addMiss,awardStamp,terrainReady,TERRAIN_MIN,misplacedPlants,misfitNote,LEAF_SORT_RULES,placedLeafGroup,leafSortDone,activeLeafRule,canPickLeafPartner,leafSortAttempt} from './model.js';
 import {leafArt,seasonArt,icon} from './art.js';
 import {assetImage} from './asset-catalog.js';
 
@@ -119,7 +119,7 @@ function seasonsCompare(s){
  return layout(`${plantTabs([{id:'cherry',name:'벚나무'},{id:'sowthistle',name:'씀바귀'}],'season-plant',plant)}${done?'<div class="evidence-bridge">겨울에 살아 있던 부분 → 다음 봄 새로 자란 부분</div>':'<p class="direct-hint">겨울과 다음 봄 그림을 견주어 보고, 아래 질문에 답해 줘.</p>'}<div class="season-pair">${[3,0].map(n=>{const key=`${plant}:${n}`,has=!!s.seasonPhotos[key];return `<figure class="evidence-photo"><strong>${seasonName(n)}</strong>${has?seasonArt(plant,n,s.seasonPhotos[key]?.underground===true):'<p>앞 활동에서 이 모습을 남겨 줘.</p>'}</figure>`;}).join('')}</div>${done?`<p class="season-discovery" role="status">${icon('check',20)} ${plant==='cherry'?'살아 있던 같은 나무의 겨울눈에서 새잎과 꽃이 나왔어.':'땅속 뿌리가 살아 있어서 땅 위로 새싹이 나왔어.'}</p><p class="direct-hint">네가 찾은 단서야. 아래 버튼으로 장소를 복구해 줘!</p>`:`<div class="reason-cards season-question"><p>겨울이 지나고 다음 봄, ${name(plant)}에게 무슨 일이 있었을까?</p>${SEASON_CHOICES[plant].map(([id,label])=>button(label,'season-explain',id,false)).join('')}</div>`}`,panel('계절을 이은 증거',`${['cherry','sowthistle'].map(p=>row(s.seasonExplained.includes(p),name(p)+'의 겨울과 다음 봄')).join('')}<p>겨울에 모두 없어진 걸까? 살아 있던 부분에서 다시 자라는지 살펴봐.</p>`));
 }
 
-export function nextHint(s,p){if(singleFieldRecord(s,p)&&p!==1)return pageReady(s,p)?'발견을 기록했어. 아래 버튼으로 다음으로 가자.':p===3?'겨울에 살아 있던 부분과 봄에 새로 자란 부분을 견줘 봐.':p===7?gardenReviewPlant(s)?'고른 식물이 잘 살 수 있는 까닭을 이어 줘.':'정원의 식물 하나와 그 자리에서 잘 사는 까닭을 이어 봐.':'현장에서 비를 내린 결과를 보고 두 부품의 역할을 골라 봐.';if((p===6||p===7)&&misplacedPlants(s).length)return misfitNote(s,misplacedPlants(s)[0]);if(p===6&&s.gardenReviewed&&!gardenPlaced(s))return '세 식물을 골라 어울리는 땅에 심어 줘.';if(p%2&&!s.completed[p]&&s.journeyRequired?.[Math.floor(p/2)]&&!fieldMissionReady(s,Math.floor(p/2)))return '현장 임무를 마치면 도구와 빛씨앗을 받을 수 있어. 위의 현장 임무로 가자!';if(pageReady(s,p))return '기록이 준비됐어. 다음으로 가도 좋아!';return [()=> '세 잎을 한꺼번에 크게 보고 모양을 견줘 봐.',()=> '잎 카드와 분류 칸을 차례로 눌러서 나눠 봐.',()=> '겨울엔 땅속을 예상하고 확인해. 두 식물의 겨울·다음 봄을 찍어 줘.',()=> seasonEvidenceReady(s)?'겨울과 다음 봄 그림을 견주어 보고 두 식물의 질문에 답해 줘.':'앞 활동에서 겨울과 다음 봄 모습을 먼저 남겨 줘.',()=> '잎자루를 눌러 보고 공기 방울의 까닭을 골라 줘.',()=> '세 식물이 사는 곳과 특징을 보고, 잎에 물을 모아 두는 식물을 골라 봐.',()=>s.gardenReviewed?'세 식물을 어울리는 땅에 골라 심어 줘.':`세 환경을 각각 ${TERRAIN_MIN}칸 이상 만들고 식물 심기로 넘어가자.`,()=> gardenValid(s)?'내 정원 확인에서 소개할 자리 하나를 골라 줘. 땅 모양을 바꿔도 돼.':'세 식물의 자리를 살펴보고 각각의 까닭을 골라 줘.',()=> s.design.linked?'시험 전에 어느 가방이 덜 젖을지 예상해 줘.':'연잎에서 가방에 쓸 수 있는 특징을 골라 줘.',()=> '연잎 겉면을 쓰고, 부품 하나를 바꾼 시험과 까닭을 연결해 줘.'][p]();}
+export function nextHint(s,p){if(singleFieldRecord(s,p)&&p!==1)return pageReady(s,p)?'발견을 기록했어. 아래 버튼으로 다음으로 가자.':p===3?'겨울에 살아 있던 부분과 봄에 새로 자란 부분을 견줘 봐.':p===7?gardenReviewPlant(s)?'고른 식물이 잘 살 수 있는 까닭을 이어 줘.':'정원의 식물 하나와 그 자리에서 잘 사는 까닭을 이어 봐.':'비구름을 가방의 입구나 천 위로 옮겨 봐. 공책이 젖는 곳을 찾자.';if((p===6||p===7)&&misplacedPlants(s).length)return misfitNote(s,misplacedPlants(s)[0]);if(p===6&&s.gardenReviewed&&!gardenPlaced(s))return '세 식물을 골라 어울리는 땅에 심어 줘.';if(p%2&&!s.completed[p]&&s.journeyRequired?.[Math.floor(p/2)]&&!fieldMissionReady(s,Math.floor(p/2)))return '현장 임무를 마치면 도구와 빛씨앗을 받을 수 있어. 위의 현장 임무로 가자!';if(pageReady(s,p))return '기록이 준비됐어. 다음으로 가도 좋아!';return [()=> '세 잎을 한꺼번에 크게 보고 모양을 견줘 봐.',()=> '잎 카드와 분류 칸을 차례로 눌러서 나눠 봐.',()=> '겨울엔 땅속을 예상하고 확인해. 두 식물의 겨울·다음 봄을 찍어 줘.',()=> seasonEvidenceReady(s)?'겨울과 다음 봄 그림을 견주어 보고 두 식물의 질문에 답해 줘.':'앞 활동에서 겨울과 다음 봄 모습을 먼저 남겨 줘.',()=> '잎자루를 눌러 보고 공기 방울의 까닭을 골라 줘.',()=> '세 식물이 사는 곳과 특징을 보고, 잎에 물을 모아 두는 식물을 골라 봐.',()=>s.gardenReviewed?'세 식물을 어울리는 땅에 골라 심어 줘.':`세 환경을 각각 ${TERRAIN_MIN}칸 이상 만들고 식물 심기로 넘어가자.`,()=> gardenValid(s)?'내 정원 확인에서 소개할 자리 하나를 골라 줘. 땅 모양을 바꿔도 돼.':'세 식물의 자리를 살펴보고 각각의 까닭을 골라 줘.',()=> s.design.linked?'시험 전에 어느 가방이 덜 젖을지 예상해 줘.':'연잎에서 가방에 쓸 수 있는 특징을 골라 줘.',()=> '연잎 겉면을 쓰고, 부품 하나를 바꾼 시험과 까닭을 연결해 줘.'][p]();}
 let moodMemo={p:-1,m:0};
 function guideMood(s,u,p,ready){const m=s.misses[Math.floor(p/2)]||0,same=moodMemo.p===p,mood=ready?'happy':u?.bubbling?'surprise':same&&m>moodMemo.m?'think':'idle';moodMemo={p,m};return mood;}
 // 자동 진행 sits in the top bar under the sound/settings icons (app.js header).
@@ -245,6 +245,16 @@ export function markChoiceLock(main,lock){
  if(t.tagName!=='BUTTON'){t.setAttribute('role','button');t.tabIndex=0;t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click();}});}
 }
 function learningActionRun(s,u,a,id){
+ // 12-25 bag review play: rain falls only under the cloud; the result line says only what was seen.
+ if(a==='bag-cloud'){
+  const [bag,spot]=String(id).split(':'),c=u.bagCloud??={seen:{},last:{}};
+  if(s.page!==9||!fieldBagReview(s)||s.bagReviewAnswer||!CLOUD_BAGS[bag]||!['opening','cloth'].includes(spot)||bag==='both'&&!cloudFound(c))return '';
+  const wet=cloudWet(bag,spot),was=cloudFound(c);c.at=`${bag}:${spot}`;c.seen[c.at]=true;c.last[bag]={spot,wet};
+  if(bag==='both')return learningActionRun(s,u,'bag-review-answer','both');
+  u.activityFeedback=wet?'공책이 젖었어.':'공책이 뽀송해.';
+  if(!was&&cloudFound(c))u.activityFeedback+=' 두 가방의 약한 곳을 다 찾았어.';
+  return u.activityFeedback;
+ }
  if(a==='leaf-drop'){
   if(!u.leafPick){u.activityFeedback='먼저 잎 카드를 하나 골라 줘.';return u.activityFeedback;}
   const [rule,group]=String(id).split(':');
@@ -294,8 +304,8 @@ function learningActionCore(s,u,a,id){
       s.gardenReview.explained=true;s.gardenPhoto=gardenSnapshot(s);u.activityFeedback='';return '';
     }
     case 'bag-review-answer':
-      if(s.page!==9||!fieldBagReview(s)||s.bagReviewAnswer||!Object.hasOwn(BAG_REVIEW_ANSWERS,id))return '';
-      if(id!=='both'){addMiss(s,4);return id==='surface'?'연잎 겉면만 단 가방을 봐. 입구는 어떻게 되어 있었지?':'덮개만 단 가방을 봐. 보통 천 위의 물방울은 어떻게 됐지?';}
+      // Only the cloud play answers this: rain on the both-parts bag after both weak spots were found.
+      if(s.page!==9||!fieldBagReview(s)||s.bagReviewAnswer||id!=='both'||!cloudFound(u.bagCloud)||!u.bagCloud.last.both)return '';
       s.bagReviewAnswer=id;u.activityFeedback='';return '';
     case 'leaf-zoom':
       if(s.page!==0||!['large','normal'].includes(id))return '';
