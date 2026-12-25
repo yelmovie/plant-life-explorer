@@ -1650,6 +1650,28 @@
    "sha256": "dfb33e25bf216cc4dd660b3fd9b1c33f2af912d7d731a8e9e19d4f7ce5d9cca7",
    "file": "assets/audio/thief-bag-4.mp3",
    "screen": "map villain bubble"
+  },
+  {
+   "key": "lipi-4-goal-v2",
+   "speaker": "리피",
+   "voiceId": "O2KReOFLpoR65nz6C9Se",
+   "voiceName": "Aria",
+   "model": "eleven_v4",
+   "provider": "ElevenLabs API",
+   "requestId": "rhIfoaneU3oYrqg7FsTM",
+   "text": "가방마다 비를 내려 보고, 공책을 지킨 가방을 찾아 줘.",
+   "prompt": "[warm] 가방마다 비를 내려 보고, 공책을 지킨 가방을 찾아 줘.",
+   "asr": "가방마다 비를 내려보고 공책을 지킨 가방을 찾아줘.",
+   "match": 1,
+   "end": 1,
+   "asrPass": true,
+   "lufs": -19.55,
+   "peakDbtp": -2.06,
+   "duration": 4.21,
+   "sha256": "0c64d1e276f7d0c3fc043af01a6bb6190a03334f8001ae376683dcab307de3ab",
+   "file": "assets/audio/lipi-4-goal-v2.mp3",
+   "screen": "zone 5 mission letter goal",
+   "note": "2026-12-25 목표 글 교체(가방을 하나씩 다는 옛 조작 → 만들어진 가방 고르기). 음량은 옆 리피 녹음(-19 LUFS)에 맞춤(+2.6 dB, 리미터). 옛 줄 「연잎 겉면과 덮개를 하나씩 달며 비를 내려 가방을 고쳐 줘.」의 녹음은 _unused/audio-superseded-20261225/lipi-4-goal.mp3"
   }
  ],
  "retakes": "자동 검수 미통과 8줄 중 4줄은 재생성 후 통과해 교체. 숫자 표기 2줄은 API 재생성도 숫자로 받아써서(형식 차이) 원래 파일 유지. 잎자루·부레옥잠 2줄은 사람 청취 확인 대기."

@@ -35,7 +35,9 @@
 #app .float-heft { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr) 92px; gap: 8px 12px; align-items: center; padding: 14px; border-radius: 20px; background: #fffdf3e6; box-shadow: 0 6px 0 #c9a77755; }
 #app .heft-palm { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 230px; padding-bottom: 46px; border-radius: 18px; background: #eef6e6; }
 #app .heft-model { position: relative; z-index: 1; }
-#app .heft-hand { position: absolute; left: 50%; bottom: 14px; width: 150px; height: 46px; margin-left: -75px; border-radius: 50% 50% 40% 40%; background: #f2c9a0; box-shadow: inset 0 -6px 0 #d9a77a; }
+/* 12-25: a painted open palm (was a drawn ellipse); the model rests on it, in front. */
+#app .heft-hand { position: absolute; left: 50%; bottom: 0; width: 180px; aspect-ratio: 3 / 2; margin-left: -90px; }
+#app .heft-hand img { display: block; width: 100%; height: 100%; object-fit: contain; }
 #app .heft-side { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 10px; text-align: center; }
 #app .heft-side strong { font: 19px/1.3 var(--font-display); color: var(--scene-ink); word-break: keep-all; }
 #app .heft-side .heft-inside { margin-top: -6px; color: #5f6e52; font: 18px/1.3 var(--font-body); word-break: keep-all; }
@@ -43,7 +45,7 @@
 #app .heft-palm { overflow: hidden; }
 #app .heft-model { max-width: 100%; }
 #app .heft-model .field-float-model { max-width: 100%; }
-#app .heft-hand { left: 8%; right: 8%; width: auto; max-width: 150px; margin: 0 auto; }
+#app .heft-hand { left: 8%; right: 8%; width: auto; max-width: 180px; margin: 0 auto; }
 /* Where the models come from: a cut water hyacinth leaf stalk full of air rooms. */
 #app .float-origin { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; padding: 8px 14px; border-radius: 16px; background: #fffdf3e6; }
 #app .float-origin-pic { flex: none; width: 92px; height: 72px; object-fit: contain; }
