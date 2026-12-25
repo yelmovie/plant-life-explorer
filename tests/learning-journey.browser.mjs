@@ -134,7 +134,8 @@ try{
  await snap('habitats-linked');await completePage();await missionDone(2);
 
  // One cloud tap rains on the bare beds; the three picture tags go on the beds they describe.
- await enter(3);await a('field-garden-ground');for(const [env,z] of [['water','pond'],['grass','meadow'],['dry','ridge']])await place('environment:'+env,'environment:'+z);
+ // The picture tags stay hidden until the rain stops, so wait for them before dragging.
+ await enter(3);await a('field-garden-ground');await page.locator('.garden-tags').waitFor();for(const [env,z] of [['water','pond'],['grass','meadow'],['dry','ridge']])await place('environment:'+env,'environment:'+z);
  await evidence(`(g=>g.pond==='water'&&g.meadow==='grass'&&g.ridge==='dry')(JSON.parse(localStorage['green-garden-mvp-v2']).fieldEvidence.garden.environments)`);
  // A wrong bed refuses the plant; Leafy's hint, then the right beds.
  await stage(1);await place('plant:hyacinth','plant:ridge');assert.deepEqual((await saved()).fieldEvidence.garden.plants,{});await hint();
@@ -170,7 +171,8 @@ try{
  // The cloud goes back home after each rain, so it can be dragged again; the both-parts bag needs both spots.
  await stroke(line(await center(page.locator('.cloud-home .review-cloud')),await center(page.locator('[data-action="bag-cloud"][data-id="both:opening"]')),10));
  assert.equal(await page.locator('.bag-review-board .field-review-result').count(),0,'한 곳만으로는 끝나지 않는다');
- await a('bag-cloud','both:cloth');await page.locator('.bag-review-board .field-review-result').waitFor();
+ // A tap within 350ms of a drag's end is taken as that drag's click (card-drag.js), so let it pass first.
+ await page.locator('.cloud-bag[data-cloud-bag="both"].dry').waitFor();await page.waitForTimeout(400);await a('bag-cloud','both:cloth');await page.locator('.bag-review-board .field-review-result').waitFor();
  await snap('invention-compared');await completePage();await missionDone(4,'fixed');
  await a('report');await a('note-open','4');await a('note-sticker');await page.locator('.note-quiz summary').tap();await a('note-check','4:0');await a('note-check','4:1');await close();
  await a('note-open','4');assert.equal(await page.locator('[data-action="note-sticker"]').getAttribute('aria-pressed'),'true');await page.locator('.note-quiz summary').tap();assert.match(await page.locator('.note-quiz-feedback').innerText(),/맞아/);await snap('notebook-records');await close();
