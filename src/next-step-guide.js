@@ -100,7 +100,7 @@ function designItems(s){
   item('predict','어느 가방이 덜 젖을지 예상하기',s.completed[8]||!!s.testPrediction,ask('.invention-brief > p','먼저 예상해 봐'))];
 }
 function testItems(s,u){
- if(fieldBagReview(s))return [item('bag-why','비구름으로 가방의 약한 곳 찾기',pageReady(s,9),{target:'.cloud-bags',tip:'구름을 가방 위로 옮겨 봐'})];
+ if(fieldBagReview(s))return [item('bag-why','비구름으로 가방의 약한 곳 찾기',pageReady(s,9),{target:'.cloud-review .review-cloud',tip:'구름을 가방 위로 옮겨 봐'})];
  const last=currentTrial(s),pair=comparisonPair(s),proof=inventionEvidence(s),finished=s.design.surface==='lotus'&&s.design.cover==='flap';
  let target=null,tip='',anchor;
  if(u.testing){tip='비가 내리는 중…';}
