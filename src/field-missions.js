@@ -16,8 +16,8 @@ const plantNames={hyacinth:'부레옥잠',cherry:'벚나무',aloe:'알로에'};
 // Both models copy a water hyacinth leaf stalk: same outside, only the inside differs.
 const modelName=id=>id==='air'?'공기 방 모형':'꽉 찬 모형';
 const modelInside=id=>id==='air'?'속에 공기 방이 여러 개':'속을 흙으로 꽉 채웠어';
-const stages=[['여섯 곳 관찰하고 두 잎 비교','톱니 기준으로 나누기'],['살아 있는 부분 잇기','나무 시간 잇기','풀 시간 잇기'],['결과 예상하기','같은 수조에서 시험','관찰 결과 연결하기'],['비 내려 땅 살펴보기','알맞은 땅에 심기','정원에 비 내리기'],['예상하고 첫 비','세 가방에 비 내리기']];
-const objectives=[['세 잎의 가운데와 가장자리 여섯 곳을 돋보기로 살펴본 다음, 기준을 골라 두 잎을 비교해 봐.','표본 카드를 톱니가 있는 잎과 없는 잎으로 나눠 봐. 바구니를 눌러도 돼.'],['겨울에 살아 있는 부분을 다음 봄의 같은 부분에 이어 줘.','시간 다이얼을 돌려 같은 벚나무가 겨울을 지나 다시 자라는 모습을 지켜봐.','땅속 카메라로 씀바귀 뿌리를 보고, 봄에 새싹이 땅 위로 올라온 곳을 찾아 줘.'],['두 모형을 물에 넣으면 어떻게 될지 스위치로 예상해 줘.','두 모형을 같은 수조에 넣어 뜨는 모습을 비교해 봐.','잎자루를 잘라 공기 방을 보고, 떠 있던 모형과 이어 줘.'],['구름을 눌러 비를 내리고, 빗물이 고이는 곳·스며드는 곳·흘러가는 곳을 살펴봐.','세 식물을 각각 잘 살 수 있는 땅으로 옮겨 심어 줘.','정원에 비를 내려 세 식물이 잘 자라는지 확인해 봐.'],['구름을 눌러 보통 가방에 비를 내려 봐.','가방 카드를 톡 눌러 세 가방에 비를 내려 봐.']];
+const stages=[['여섯 곳 관찰하고 두 잎 비교','톱니 기준으로 나누기'],['살아 있는 부분 잇기','나무 시간 잇기','풀 시간 잇기'],['결과 예상하기','같은 수조에서 시험','관찰 결과 연결하기'],['비 내리고 그림표 붙이기','알맞은 땅에 심기','정원에 비 내리기'],['예상하고 첫 비','세 가방에 비 내리기']];
+const objectives=[['세 잎의 가운데와 가장자리 여섯 곳을 돋보기로 살펴본 다음, 기준을 골라 두 잎을 비교해 봐.','표본 카드를 톱니가 있는 잎과 없는 잎으로 나눠 봐. 바구니를 눌러도 돼.'],['겨울에 살아 있는 부분을 다음 봄의 같은 부분에 이어 줘.','시간 다이얼을 돌려 같은 벚나무가 겨울을 지나 다시 자라는 모습을 지켜봐.','땅속 카메라로 씀바귀 뿌리를 보고, 봄에 새싹이 땅 위로 올라온 곳을 찾아 줘.'],['두 모형을 물에 넣으면 어떻게 될지 스위치로 예상해 줘.','두 모형을 같은 수조에 넣어 뜨는 모습을 비교해 봐.','잎자루를 잘라 공기 방을 보고, 떠 있던 모형과 이어 줘.'],['구름을 눌러 비를 내리고, 빗물이 어떻게 됐는지 그림표를 땅마다 붙여 줘.','세 식물을 각각 잘 살 수 있는 땅으로 옮겨 심어 줘.','정원에 비를 내려 세 식물이 잘 자라는지 확인해 봐.'],['구름을 눌러 보통 가방에 비를 내려 봐.','가방 카드를 톡 눌러 세 가방에 비를 내려 봐.']];
 
 function leafPicture(id){
  return assetImage('field_leaf_'+id,'field-leaf-picture leaf-'+id,true);
@@ -25,7 +25,6 @@ function leafPicture(id){
 const edgeNote=p=>p.edgeSeen;
 function lensClue(p,kind,found,fresh){const text=kind==='shape'?`모양 · ${p.shape}`:`가장자리 · ${edgeNote(p)}`;return `<span class="lens-clue ${found?'found':''} ${fresh?'just-found':''}" data-clue="${p.id}:${kind}" data-text="✓ ${text}">${found?'✓ '+text:`? ${kind==='shape'?'잎 모양':'가장자리'}`}</span>`;}
 const sortLabel=answer=>answer==='yes'?'톱니가 있어':'톱니가 없어';
-const leafClue=(e,p)=>e.leaves.scans[p.id].includes('edge')?edgeNote(p):'그림에서 직접 살펴봐';
 // The drawer fills one notch per look (six in all) and slides open on the last one.
 function clueDrawer(e,u){
  const n=6-leafScansLeft(e).length,all=n===6,opening=all&&!!u.lastFound&&!u.drawerOpened;if(all)u.drawerOpened=true;
@@ -54,10 +53,11 @@ function leaves(e,u,stage){
   return `<div class="lens-bench" data-lens-bench><p class="lens-hint"><span>${hint}</span><span class="scan-left" data-scan-left role="status">${scanLeftText(FIELD_LEAVES.map(p=>[p.name,2-e.leaves.scans[p.id].length]))}</span>${clueDrawer(e,u)}</p><div class="field-leaf-tray">${FIELD_LEAVES.map(p=>{const s=e.leaves.scans[p.id];return `<article class="field-specimen"><h3>${p.name}</h3><div class="lens-leaf" data-lens-leaf="${p.id}">${leafPicture(p.id)}${leafSpots(p,s,u)}</div><div class="lens-clues">${['shape','edge'].map(k=>lensClue(p,k,s.includes(k),u.lastFound===p.id+':'+k)).join('')}</div></article>`;}).join('')}</div><div class="field-lens" data-lens aria-hidden="true"><div class="field-lens-glass"><img alt=""></div><span class="field-lens-ring"></span><span class="field-lens-where" data-lens-where></span></div>${scanKeys(e)}</div>`;}
  const thrown=u.leafThrown;u.leafThrown='';
  const placed=p=>e.leaves.edge[p.id]===(p.edge?'yes':'no'),deck=FIELD_LEAVES.filter(p=>!placed(p));
- const card=(p,i)=>`<div class="swipe-card ${i===0&&thrown===p.id?'bounced':''}" ${i===0?'data-swipe-top':''} data-swipe-card="${p.id}" style="--i:${i}" aria-hidden="true">${leafPicture(p.id)}<strong>${p.name}</strong><small class="leaf-token-clue">${leafClue(e,p)}</small></div>`;
+ // The card shows the edge the lens looked at, enlarged in a circle; no words, so the basket name is not read off the card.
+ const card=(p,i)=>{const [x,y]=LENS_SPOTS[p.id].edge[0];return `<div class="swipe-card ${i===0&&thrown===p.id?'bounced':''}" ${i===0?'data-swipe-top':''} data-swipe-card="${p.id}" style="--i:${i}" aria-hidden="true">${leafPicture(p.id)}<span class="compare-zoom card-zoom" style="--x:${x};--y:${y}">${leafPicture(p.id)}</span><strong>${p.name}</strong></div>`;};
  const bin=answer=>`<div class="swipe-bin bin-${answer}" data-swipe-bin="${answer}"><span class="swipe-bin-heading"><span class="swipe-arrow" aria-hidden="true"></span><strong>${sortLabel(answer)}</strong></span><span class="swipe-bin-leaves">${FIELD_LEAVES.filter(p=>placed(p)&&e.leaves.edge[p.id]===answer).map(p=>`<span class="${thrown===p.id?'fresh':''}">${leafPicture(p.id)}${p.name}</span>`).join('')}</span></div>`;
  const instruction=u.keys?'아래에서 <b>아직 나누지 않은 잎</b>을 고른 다음, 알맞은 <b>분류 버튼</b>을 눌러 봐.':'카드를 <b>왼쪽이나 오른쪽</b>으로 튕기거나, 넣을 바구니를 <b>톡</b> 눌러 봐.';
- return `<p class="lens-hint season-hint"><span>${deck.length?instruction:'톱니를 기준으로 나눴어. 이제 다른 잎들과 만나 보자.'}</span></p><div class="swipe-sort axis-x ${deck.length?'':'has-results'}" data-swipe-sort="edge" data-axis="x">${bin('yes')}<div class="swipe-deck">${deck.length?deck.map(card).reverse().join('')+`<span class="swipe-count">남은 표본 <b>${deck.length}</b>장</span><span class="swipe-tip" aria-hidden="true">조금 더 빠르게 휙!</span>`:'<div class="swipe-done"><strong>세 표본을 모두 나눴어!</strong></div>'}</div>${bin('no')}</div><div class="lens-fallback">${deck.map(p=>source(`${p.name} · ${leafClue(e,p)}`,'leaf:'+p.id,u,'field-leaf-token')).join('')}${deck.length?['yes','no'].map(answer=>target(sortLabel(answer),`sort:edge:${answer}`,'field-sort-bin')).join(''):''}</div>`;
+ return `<p class="lens-hint season-hint"><span>${deck.length?instruction:'톱니를 기준으로 나눴어. 이제 다른 잎들과 만나 보자.'}</span></p><div class="swipe-sort axis-x ${deck.length?'':'has-results'}" data-swipe-sort="edge" data-axis="x">${bin('yes')}<div class="swipe-deck">${deck.length?deck.map(card).reverse().join('')+`<span class="swipe-count">남은 표본 <b>${deck.length}</b>장</span><span class="swipe-tip" aria-hidden="true">조금 더 빠르게 휙!</span>`:'<div class="swipe-done"><strong>세 표본을 모두 나눴어!</strong></div>'}</div>${bin('no')}</div><div class="lens-fallback">${deck.map(p=>source(p.name,'leaf:'+p.id,u,'field-leaf-token')).join('')}${deck.length?['yes','no'].map(answer=>target(sortLabel(answer),`sort:edge:${answer}`,'field-sort-bin')).join(''):''}</div>`;
 }
 function seasons(e,u,stage){
  if(stage===0&&!['tree','herb'].every(k=>e.seasons.predictions[k]))return `<div class="field-season-predictions"><p class="direct-hint">도움 없는 첫 예상 · 겨울에 잎이 보이지 않으면 땅속은 어떨까?</p>${['tree','herb'].map(k=>`<section><h3>${k==='tree'?'벚나무':'씀바귀'}</h3><div class="field-predict-picture">${seasonArt(k==='tree'?'cherry':'sowthistle',3,false)}</div>${e.seasons.predictions[k]?'<p>처음 예상을 보관했어.</p>':btn('뿌리가 남아 있을 것 같아','field-season-predict',k+':roots')+btn('아무것도 없을 것 같아','field-season-predict',k+':none')}</section>`).join('')}</div>`;
@@ -97,20 +97,30 @@ function floatLab(e,u,stage){
  // The button path also opens the stalk first, so the air rooms are seen before a model is linked.
  return `${hint(u.keys&&phase==='cut'?'아래의 <b>잎자루 잘라 열기</b> 버튼을 눌러 공기 방을 살펴봐.':u.keys&&phase==='reason'?'두 모형이 물에서 보인 모습을 다시 봐. 아래의 까닭 카드와 비교해 붙일 곳을 골라 줘.':FLOAT_HINT[phase])}<div class="float-lab record" data-phase="${phase}">${floatTank(f,u,stage)}${petiole(phase)}</div>${phase==='cut'?keys(btn('잎자루 잘라 열기','field-cut')):keys(source('안에 공기가 차지하는 공간','reason:air-space',u),...['air','solid'].map(m=>target(`${f.reason===m?'✓ ':''}공기 공간 카드를 ${modelName(m)}에 붙이기`,`reason:${m}`)))}`;
 }
-// Mission 4: one cloud tap shows how rain behaves on three beds and makes their ground; plant cards go onto
-// the matching ground (a wrong bed shakes the card back); one more cloud tap rains on the finished garden.
+// Mission 4: a cloud tap shows how rain behaves on three bare beds; the student sticks a picture tag (pooled, soaked in,
+// ran off) on each bed and the ground names show once all three are on; plant cards go onto the matching ground
+// (a wrong bed shakes the card back); one more cloud tap rains on the finished garden.
 const BED={pond:'움푹 파인 낮은 땅',meadow:'평평한 흙땅',ridge:'높고 모래가 많은 땅'};
 const RAINED={water:'빗물이 고여 있어',grass:'빗물이 흙에 스며들었어',dry:'빗물이 흘러가 말라 있어'};
+const TAG={water:['garden_tag_pool','고였어'],grass:['garden_tag_soak','스며들었어'],dry:['garden_tag_runoff','흘러갔어']};
+const tagArt=env=>`${assetImage(TAG[env][0],'garden-tag-picture',true)}<span>${TAG[env][1]}</span>`;
 const gardenHint=['구름을 <b>톡</b> 눌러 비를 내려 봐. 빗물이 어디에 <b>고이고</b>, <b>스며들고</b>, <b>흘러가는지</b> 살펴봐.','식물 카드를 알맞은 땅으로 <b>끌어다 놓아</b> 봐. 카드를 톡, 땅을 톡 눌러도 돼.','구름을 <b>톡</b> 눌러 정원에 비를 내려 봐. 세 식물이 잘 자랄까?'];
 function garden(e,u,stage){
  const g=e.garden,[grounded,,rained]=fieldSteps(e,3),missed=u.gardenMiss,done=stage===0?grounded:rained;u.gardenMiss='';
- const cloud=stage===1?'':`<button type="button" class="garden-cloud-btn" data-action="${stage===0?'field-garden-ground':'field-garden-rain'}" ${done?'aria-disabled="true" data-reason="벌써 비를 내렸어."':''}><span class="garden-cloud-art" aria-hidden="true"></span><b>${done?'비가 내렸어':stage===0?'구름 톡! 비 내리기':'구름 톡! 정원에 비 내리기'}</b></button>`;
- const cards=stage===1?`<div class="garden-cards">${Object.entries(plantNames).filter(([id])=>!g.plants[id]).map(([id,n])=>source(`${plantArt(id)}<span>${n}</span>`,'plant:'+id,u,'garden-card')).join('')||'<p class="garden-done">세 식물을 모두 심었어!</p>'}</div>`:'';
- const zones=FIELD_ZONES.map(z=>{const env=g.environments[z],p=Object.keys(FIELD_PLANTS).find(p=>g.plants[p]===z);
-  const inner=`<i class="zone-state" data-zone="${z}" data-env="${env||''}" data-plant="${p||''}" hidden></i><span class="zone-ground" aria-hidden="true">${env?assetImage('habitat_'+env,'zone-ground-picture',true):''}</span><span class="zone-water" aria-hidden="true"></span><strong>${env?envNames[env]:BED[z]}</strong><small class="field-zone-name">${env?RAINED[env]:'비를 기다리는 땅'}</small>${p?plantArt(p)+`<span>${plantNames[p]}</span>`:stage===1?'<span class="field-plant-space">여기에 심기</span>':''}`;
-  const cls=`field-garden-zone zone-${z} ${env?'has-env':'bare'} ${rained?'rained':''} ${missed===z?'missed':''}`;
-  return stage===1?target(inner,'plant:'+z,cls):`<div class="${cls}">${inner}</div>`;}).join('');
- return `<p class="lens-hint season-hint" data-garden-tip><span>${u.keys&&stage===1?'식물 카드의 <b>버튼</b>을 고른 다음 알맞은 <b>땅 버튼</b>을 눌러 심어 줘.':gardenHint[stage]}</span></p>${cloud}${cards}<div class="garden-field stage-${stage}" data-garden-field data-stage="${stage}" data-rained="${rained}"><div class="field-restoration">${zones}</div></div>`;
+ // Stage 0 after a rain: the beds keep how the water behaved and take picture tags; their names show once all three are on.
+ const tagging=stage===0&&!grounded&&(!!u.gardenRainN||FIELD_ZONES.some(z=>g.environments[z]));
+ const cloud=stage===1?'':`<button type="button" class="garden-cloud-btn" data-action="${stage===0?'field-garden-ground':'field-garden-rain'}" ${done?'aria-disabled="true" data-reason="벌써 비를 내렸어."':''}><span class="garden-cloud-art" aria-hidden="true"></span><b>${done?'비가 내렸어':tagging?'구름 톡! 다시 비 내리기':stage===0?'구름 톡! 비 내리기':'구름 톡! 정원에 비 내리기'}</b></button>`;
+ const placedEnv=new Set(Object.values(g.environments));
+ const cards=stage===1?`<div class="garden-cards">${Object.entries(plantNames).filter(([id])=>!g.plants[id]).map(([id,n])=>source(`${plantArt(id)}<span>${n}</span>`,'plant:'+id,u,'garden-card')).join('')||'<p class="garden-done">세 식물을 모두 심었어!</p>'}</div>`
+  :tagging?`<div class="garden-cards garden-tags">${['water','grass','dry'].filter(env=>!placedEnv.has(env)).map(env=>source(tagArt(env),'environment:'+env,u,'garden-card garden-tag')).join('')}</div>`:'';
+ const zones=FIELD_ZONES.map(z=>{const env=g.environments[z],p=Object.keys(FIELD_PLANTS).find(p=>g.plants[p]===z),named=!!env&&grounded;
+  const ground=named?assetImage('habitat_'+env,'zone-ground-picture',true):'';
+  const label=named?`<strong>${envNames[env]}</strong><small class="field-zone-name">${RAINED[env]}</small>`:`<strong>${BED[z]}</strong>${env?`<span class="zone-tag">${tagArt(env)}</span>`:`<small class="field-zone-name">${tagging?'그림표를 붙여 줘':'비를 기다리는 땅'}</small>`}`;
+  const inner=`<i class="zone-state" data-zone="${z}" data-env="${env||''}" data-plant="${p||''}" hidden></i><span class="zone-ground" aria-hidden="true">${ground}</span><span class="zone-water" aria-hidden="true"></span>${label}${p?plantArt(p)+`<span>${plantNames[p]}</span>`:stage===1?'<span class="field-plant-space">여기에 심기</span>':''}`;
+  const cls=`field-garden-zone zone-${z} ${named?'has-env':'bare'} ${tagging?'after-rain':''} ${rained?'rained':''} ${missed===z?'missed':''}`;
+  return stage===1?target(inner,'plant:'+z,cls):tagging&&!env?target(inner,'environment:'+z,cls):`<div class="${cls}">${inner}</div>`;}).join('');
+ const tip=u.keys&&stage===1?'식물 카드의 <b>버튼</b>을 고른 다음 알맞은 <b>땅 버튼</b>을 눌러 심어 줘.':tagging?(u.keys?'그림표 <b>버튼</b>을 고른 다음 그 모습이었던 <b>땅 버튼</b>을 눌러 줘.':'빗물이 어떻게 됐는지 <b>그림표</b>를 그 땅에 <b>끌어다 놓아</b> 봐. 톡, 톡 눌러도 돼.'):gardenHint[stage];
+ return `<p class="lens-hint season-hint" data-garden-tip><span>${tip}</span></p>${cloud}${cards}<div class="garden-field stage-${stage}" data-garden-field data-stage="${stage}" data-rained="${rained}" data-rain-n="${u.gardenRainN||0}"><div class="field-restoration">${zones}</div></div>`;
 }
 function trialCard(t,label,changed='',attrs=''){
  const rows=[['surface',`① ${t.surface==='lotus'?'연잎 겉면':'보통 천'}`,t.rolls?'물방울 굴러감':'물방울 남음',t.rolls],['cover',`② 입구 ${t.cover==='flap'?'닫힘':'열림'}`,t.notebookDry?'공책 마름':'공책 젖음',t.notebookDry]];

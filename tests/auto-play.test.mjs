@@ -54,11 +54,11 @@ test('현장 2: 예상 전에는 멈추고, 예상 뒤에는 두 모형 시험·
  assert.deepEqual(s.fieldEvidence.float.predictions,{air:'sink',solid:'float'},'처음 예상은 그대로다');
 });
 
-test('현장 3: 비로 땅만 만들고 심기 전에서 멈추며, 맞게 심은 정원에는 비를 내린다',()=>{
+test('현장 3: 비만 한 번 내리고 그림표 붙이기 전에서 멈추며, 맞게 심은 정원에는 비를 내린다',()=>{
  const {s,u}=fieldSetup(3);
  assert.deepEqual(drive(s,u),[['field-garden-ground','']]);
  assert.equal(u.fieldMission.stage,0,'심기 단계로 넘어가지 않는다');assert.deepEqual(s.fieldEvidence.garden.plants,{});
- const g=fieldSetup(3,2);g.act('field-garden-ground');
+ const g=fieldSetup(3,2);g.act('field-garden-ground');for(const [env,zone] of [['water','pond'],['grass','meadow'],['dry','ridge']])g.act('field-place-environment',`${env}:${zone}`);
  for(const [plant,zone] of [['hyacinth','pond'],['cherry','meadow'],['aloe','ridge']])g.act('field-place-plant',`${plant}:${zone}`);
  assert.deepEqual(drive(g.s,g.u),[['field-garden-rain','']]);
  assert.deepEqual(fieldSteps(g.s.fieldEvidence,3),[true,true,true]);

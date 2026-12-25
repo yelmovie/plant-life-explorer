@@ -29,7 +29,8 @@ export function habitats(s,u){
  const done=pageReady(s,5),solved=s.habitatCompareAnswer===HABITAT_COMPARE_PLANT;
  const cards=['hyacinth','cherry','aloe'].map(id=>{
   const p=HABITAT_PLANTS.find(p=>p.id===id),fact=HABITAT_FACTS[id];
-  const content=`${assetImage(PLANT_PICTURE[id],'habitat-compare-art',true).replace(/alt="[^"]*"/,'alt=""')}<strong>${p.name}</strong><b>${HABITATS[p.habitat]}</b><span>${fact.feature}</span>`;
+  // The feature line would answer the question, so it shows only once the card is picked (12-25).
+  const content=`${assetImage(PLANT_PICTURE[id],'habitat-compare-art',true).replace(/alt="[^"]*"/,'alt=""')}<strong>${p.name}</strong><b>${HABITATS[p.habitat]}</b>${done?`<span>${fact.feature}</span>`:''}`;
   return done?`<article class="habitat-compare-card ${solved&&id===HABITAT_COMPARE_PLANT?'is-picked':''}">${content}<small>${fact.life}</small></article>`:
    `<button type="button" class="habitat-compare-card" data-action="habitat-compare-answer" data-id="${id}">${content}</button>`;
  }).join('');

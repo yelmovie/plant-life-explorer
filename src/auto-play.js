@@ -14,7 +14,8 @@ function fieldStageStep(e,u,m,stage){
   return ['air','solid'].every(k=>e.float.tested.includes(k))&&!u.floatPushed?['field-push','air']:null;
  }
  if(m===2&&stage===2)return ['air','solid'].every(k=>e.float.tested.includes(k))&&!e.float.reason&&!u.floatCut?['field-cut','']:null;
- if(m===3&&stage===0)return fieldSteps(e,3)[0]?null:['field-garden-ground',''];
+ // One rain is shown; sticking the picture tags on the beds is the student's.
+ if(m===3&&stage===0)return fieldSteps(e,3)[0]||u?.gardenRainN?null:['field-garden-ground',''];
  if(m===3&&stage===2)return fieldGardenValid(e.garden)&&e.garden.testedKey!==fieldGardenKey(e.garden)?['field-garden-rain','']:null;
  if(m===4&&stage<2){
   const b=e.bag;if(!b.prediction)return null;

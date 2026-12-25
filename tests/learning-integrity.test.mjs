@@ -115,7 +115,7 @@ test('계절 현장 연결이 완성돼도 본 탐구에는 첫 예상만 이어
 });
 
 test('현장 정원의 식물과 까닭을 잇고 원래 자리를 그대로 기록한다',()=>{
- function complete(s){s.page=6;const u={};fieldMissionAction(s,u,'field-garden-ground','');for(const [plant,z] of [['hyacinth','pond'],['cherry','meadow'],['aloe','ridge']])fieldMissionAction(s,u,'field-place-plant',`${plant}:${z}`);fieldMissionAction(s,u,'field-garden-rain','');}
+ function complete(s){s.page=6;const u={};fieldMissionAction(s,u,'field-garden-ground','');for(const [env,zone] of [['water','pond'],['grass','meadow'],['dry','ridge']])fieldMissionAction(s,u,'field-place-environment',`${env}:${zone}`);for(const [plant,z] of [['hyacinth','pond'],['cherry','meadow'],['aloe','ridge']])fieldMissionAction(s,u,'field-place-plant',`${plant}:${z}`);fieldMissionAction(s,u,'field-garden-rain','');}
  const s=freshState();complete(s);carryFieldEvidence(s,3);s.page=7;const u={};
  assert.equal(fieldRecordPage(s,6),6);assert.equal(pageReady(s,6),true);assert.equal(fieldRecordPage(s,7),7);
  const original={...s.garden};assert.deepEqual(original,{hyacinth:6,cherry:8,aloe:10});assert.equal(s.completed[6],false);

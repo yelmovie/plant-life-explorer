@@ -133,8 +133,8 @@ try{
  assert.equal(await page.locator('.habitat-compare-card').count(),3);await a('habitat-compare-answer','aloe');
  await snap('habitats-linked');await completePage();await missionDone(2);
 
- // One cloud tap rains on the bare beds and makes their ground.
- await enter(3);await a('field-garden-ground');
+ // One cloud tap rains on the bare beds; the three picture tags go on the beds they describe.
+ await enter(3);await a('field-garden-ground');for(const [env,z] of [['water','pond'],['grass','meadow'],['dry','ridge']])await place('environment:'+env,'environment:'+z);
  await evidence(`(g=>g.pond==='water'&&g.meadow==='grass'&&g.ridge==='dry')(JSON.parse(localStorage['green-garden-mvp-v2']).fieldEvidence.garden.environments)`);
  // A wrong bed refuses the plant; Leafy's hint, then the right beds.
  await stage(1);await place('plant:hyacinth','plant:ridge');assert.deepEqual((await saved()).fieldEvidence.garden.plants,{});await hint();

@@ -101,8 +101,8 @@ async function pressHold(selector,doneCheck,name){
  await stroke([[x,y]],{hold:()=>page.waitForFunction(doneCheck)});gesture(name);
 }
 async function cloudTap(){await tap('.garden-cloud-btn');gesture('cloudTap');}
-async function dragPlant(plant,zone){
- const a=mid(await box(`[data-field-item="plant:${plant}"]`)),b=mid(await box(`.field-garden-zone.zone-${zone}`)),pts=[];
+async function dragPlant(plant,zone,kind='plant'){
+ const a=mid(await box(`[data-field-item="${kind}:${plant}"]`)),b=mid(await box(`.field-garden-zone.zone-${zone}`)),pts=[];
  for(let i=0;i<=12;i++)pts.push([a[0]+(b[0]-a[0])*i/12,a[1]+(b[1]-a[1])*i/12]);
  await stroke(pts,{steps:2});gesture('plantDrag');
 }
@@ -196,8 +196,9 @@ try{
     await page.locator('.float-lab[data-phase="reason"]').waitFor();await tap('[data-tank-model="air"]');
     await until(e=>e.float.reason==='air','air-space reason');
    }else if(mission===3){
-    // 1: one cloud tap rains on the bare beds and makes their ground.
-    await cloudTap();await until(e=>e.garden.environments.pond==='water'&&e.garden.environments.meadow==='grass'&&e.garden.environments.ridge==='dry','environments');
+    // 1: one cloud tap rains on the bare beds; the picture tags dragged onto them make their ground.
+    await cloudTap();for(const [env,zone] of [['water','pond'],['grass','meadow'],['dry','ridge']]){await page.locator(`[data-field-item="environment:${env}"]`).waitFor();await dragPlant(env,zone,'environment');}
+    await until(e=>e.garden.environments.pond==='water'&&e.garden.environments.meadow==='grass'&&e.garden.environments.ridge==='dry','environments');
     // 2: a drag onto the wrong bed is refused with a clue; drag the right one, keyboard for the other two.
     await stage(1);await dragPlant('hyacinth','ridge');result.wrongFeedback=await wrongFeedback('물이 고인 곳을 찾아 봐');assert.deepEqual((await evidence()).garden.plants,{});
     await dragPlant('hyacinth','pond');await until(e=>e.garden.plants.hyacinth==='pond','hyacinth planted');

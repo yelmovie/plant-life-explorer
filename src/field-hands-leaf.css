@@ -149,11 +149,13 @@
 #app .swipe-card.return { transition: transform .4s cubic-bezier(.2, 1.6, .4, 1); }
 #app .swipe-card .field-leaf-picture { width: 120px; height: 110px; pointer-events: none; }
 #app .swipe-card > strong { font: 22px/1.25 var(--font-display); font-weight: 400; }
-#app .swipe-card .leaf-token-clue { max-width: 170px; font-size: 15px; }
+/* The edge the lens saw, enlarged in a circle on the card's corner (12-25: replaces the written clue). */
+#app .swipe-card .card-zoom { --fig: 84px; position: absolute; right: -14px; top: -14px; border-width: 6px; pointer-events: none; }
+#app .swipe-card .card-zoom .field-leaf-picture { width: auto; height: calc(var(--fig) * 6); }
+#app .axis-y .swipe-card .card-zoom { --fig: 72px; right: -10px; top: -10px; }
 #app .swipe-before { margin-top: 4px; padding: 2px 8px; border-radius: 10px; background: #eef4dc; color: #4f6b3a; font: 14px/1.3 var(--font-body); }
 #app .axis-y .swipe-card { top: 0; width: 300px; margin-left: -150px; display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 8px; align-items: center; justify-items: start; text-align: left; padding: 10px 14px; }
 #app .axis-y .swipe-card .field-leaf-picture { grid-row: 1 / 4; width: 90px; height: 104px; }
-#app .axis-y .swipe-card .leaf-token-clue { max-width: none; }
 #app .swipe-card.bounced { animation: swipe-bounce .55s ease-out; }
 @keyframes swipe-bounce { 0% { transform: scale(.4); opacity: 0; } 50% { transform: scale(1.08) rotate(-5deg); opacity: 1; } 75% { transform: rotate(4deg); } 100% { transform: none; } }
 #app .swipe-card.nudge { animation: swipe-nudge .5s ease-in-out; }

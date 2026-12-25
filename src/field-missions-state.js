@@ -175,12 +175,17 @@ function applyFieldActionCore(state,ui,action,id=''){
   e.float.reason='air';u.selected='';return feedback(u,'공기 공간과 뜨는 결과를 연결했어. 부레옥잠의 부푼 잎자루를 이해하는 원리 모형이야.',true);
  }
  if(action==='field-place-environment'){
-  if(!['water','grass','dry'].includes(a)||!FIELD_ZONES.includes(b))return '';const previous=fieldGardenKey(e.garden);removeValue(e.garden.environments,a);e.garden.environments[b]=a;if(previous!==fieldGardenKey(e.garden))e.garden.testedKey='';u.selected='';const ok=FIELD_ENV[b]===a;
-  return feedback(u,ok?'빗물이 머무르는 모습과 환경을 이었어.':'자리의 빗물 단서를 봐. 오래 고여 있어, 고르게 배어들어, 아니면 빠르게 빠져?',ok);
+  // 12-25: the student sticks a picture tag (pooled, soaked in, ran off) on each rained bed; a wrong bed keeps the tag.
+  if(!['water','grass','dry'].includes(a)||!FIELD_ZONES.includes(b))return '';u.selected='';
+  if(!u.gardenRainN&&!FIELD_ZONES.some(z=>e.garden.environments[z]))return feedback(u,'먼저 구름을 눌러 비를 내려 봐.');
+  if(FIELD_ENV[b]!==a){u.gardenMiss=b;return feedback(u,'그 땅에 내린 빗물을 다시 봐. 고였어, 스며들었어, 아니면 흘러갔어?',false);}
+  const previous=fieldGardenKey(e.garden);removeValue(e.garden.environments,a);e.garden.environments[b]=a;if(previous!==fieldGardenKey(e.garden))e.garden.testedKey='';
+  return feedback(u,FIELD_ZONES.every(z=>e.garden.environments[z]===FIELD_ENV[z])?'그림표를 다 붙였어! 이제 땅마다 이름이 생겼어.':'맞게 붙였어! 남은 그림표도 붙여 봐.',true);
  }
- // One rain on the three bare beds shows where water pools, soaks in, or runs off; that makes each bed's ground.
+ // A rain on the three bare beds shows where water pools, soaks in, or runs off. It can be rained again; the beds get their
+ // ground (and name) only from the picture tags the student sticks on them (field-place-environment).
  if(action==='field-garden-ground'){
-  const previous=fieldGardenKey(e.garden);FIELD_ZONES.forEach(z=>{e.garden.environments[z]=FIELD_ENV[z];});if(previous!==fieldGardenKey(e.garden))e.garden.testedKey='';return feedback(u,'빗물이 고인 곳은 물가, 스며든 곳은 들판, 흘러간 곳은 건조한 곳이 됐어.',true);
+  u.gardenRainN=(u.gardenRainN||0)+1;return feedback(u,FIELD_ZONES.every(z=>e.garden.environments[z]===FIELD_ENV[z])?'벌써 땅마다 이름이 있어.':'비가 그쳤어. 빗물이 어떻게 됐는지 그림표를 땅에 붙여 봐.',true);
  }
  // A plant only goes into ground that suits it; a wrong bed keeps the card and says why.
  if(action==='field-place-plant'){
@@ -216,7 +221,8 @@ function applyFieldActionCore(state,ui,action,id=''){
   b.tests.push(t);if(b.tests.length>16)b.tests.shift();b.delivered='';
   // Each part's comparison is any two rained bags that differ only in that part, newest first, whatever order they were tried in.
   for(const part of BAG_PARTS){const pair=bagPairFor(b.tests,part);if(pair)b.comparisons[part]=pair;}
-  return feedback(u,t.notebookDry?'두 부품을 단 가방에서는 물방울이 굴러가고 공책이 뽀송해!':t.rolls?'물방울은 또르르 굴러가는데, 열린 입구로 비가 들어가 공책이 젖었어.':t.cover==='flap'?'덮개로 입구는 막았는데, 보통 천에 빗물이 스며들어 공책이 젖었어.':'겉면에 물기가 남고, 입구로 비가 들어가 공책이 젖었어.',true);
+  // Only what was seen: the reason is for the student to say in the review (12-25).
+  return feedback(u,t.notebookDry?'공책이 뽀송해!':'공책이 젖었어.',true);
  }
  if(action==='field-bag-reset'){
   const b=e.bag;b.design={surface:'plain',cover:'open'};b.tests=[];b.comparisons={};b.compared={before:'',after:'',part:''};b.delivered='';u.stage=0;return feedback(u,'처음 가방으로 돌아왔어. 다시 비를 내려 보자.',true);

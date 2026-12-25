@@ -28,6 +28,13 @@
 #app .garden-card { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 6px 16px 6px 8px; border-radius: 18px; touch-action: none; cursor: grab; font-size: 18px; }
 #app .garden-card > img, #app .garden-card > svg { width: 52px; height: 52px; object-fit: contain; }
 #app .garden-card.selected { outline: 4px solid #e8a33a; outline-offset: 2px; transform: translateY(-4px) rotate(-2deg); }
+/* 12-25 picture tags: what the rain did (pooled, soaked in, ran off), stuck on the bed it happened on. */
+#app .garden-tag > img.garden-tag-picture { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; }
+#app .zone-tag { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px; border-radius: 14px; background: #fffcefd9; font-size: 18px; }
+#app .zone-tag > img { width: 76px; height: 76px; border-radius: 14px; object-fit: cover; }
+#app .after-rain.zone-pond .zone-water { height: 30%; }
+#app .after-rain.zone-meadow { filter: saturate(1.15) brightness(.92); }
+#app .after-rain.zone-ridge { filter: brightness(1.04); }
 #app .garden-done { align-self: center; margin: 0; color: #2f6b34; font: 18px/1.3 var(--font-display, var(--font-body)); }
 #app .garden-field.stage-1 .field-plant-space { border: 2px dashed #8a7a55; }
 #app .field-garden-zone.field-drag-over { outline: 5px solid #e8a33a; outline-offset: -7px; }

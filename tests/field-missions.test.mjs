@@ -14,6 +14,8 @@ test('버튼 모드 안내를 바꾸고 분류가 끝난 표본 버튼을 제외
  lookAtLeaves(act);
  act('field-stage','1');
  assert.doesNotMatch(fieldFeedback(u).text,/버튼 보이기/,'버튼 방식 스위치는 설정에 있다');
+ assert.doesNotMatch(renderFieldMission(s,u),/줄지어|매끈/,'나눌 카드에는 바구니 답이 될 글이 없다(확대 그림만)');
+ assert.match(renderFieldMission(s,u),/card-zoom/);
  act('field-keys');
  assert.match(fieldFeedback(u).text,/버튼으로 해 보자/);
  assert.match(renderFieldMission(s,u),/분류 버튼/);
@@ -117,17 +119,24 @@ test('모형 실험은 예상, 두 실험, 관찰 결과와 공기 공간의 연
  drop('reason:air-space','reason:air');assert.equal(fieldMissionReady(s,2),true);
  assert.equal(s.fieldEvidence.float.predictions.air,'sink','틀린 예상도 관찰을 거쳐 성공할 수 있고 처음 예상은 보존된다');
 });
-test('정원은 비로 땅을 만들고 맞는 땅에 심어 시험하며 같은 자리를 다시 눌러도 시험을 보존한다',()=>{
+test('정원은 비를 본 뒤 그림표를 붙여 땅을 만들고 맞는 땅에 심어 시험하며 같은 자리를 다시 눌러도 시험을 보존한다',()=>{
  const {s,act,drop,u}=setup(6);act('field-garden-rain');assert.equal(fieldMissionReady(s,3),false);
  drop('plant:hyacinth','plant:pond');assert.deepEqual(s.fieldEvidence.garden.plants,{},'비를 내려 땅이 생기기 전에는 심을 수 없다');
- act('field-garden-ground');assert.deepEqual(s.fieldEvidence.garden.environments,{pond:'water',meadow:'grass',ridge:'dry'});
+ drop('environment:water','environment:pond');assert.deepEqual(s.fieldEvidence.garden.environments,{},'비를 보기 전에는 그림표를 붙이지 않는다');
+ act('field-garden-ground');assert.deepEqual(s.fieldEvidence.garden.environments,{},'비만으로는 땅 이름이 생기지 않는다');
+ assert.doesNotMatch(renderFieldMission(s,u),/물가|들판|건조한 곳/,'그림표를 다 붙이기 전에는 땅 이름이 화면에 없다');
+ drop('environment:water','environment:meadow');assert.deepEqual(s.fieldEvidence.garden.environments,{},'다른 땅에 붙인 그림표는 남지 않는다');assert.equal(u.fieldMission.gardenMiss,'meadow');
+ drop('environment:water','environment:pond');drop('environment:grass','environment:meadow');
+ assert.doesNotMatch(renderFieldMission(s,u),/물가|들판|건조한 곳/,'하나라도 남으면 이름은 아직이다');
+ drop('environment:dry','environment:ridge');assert.deepEqual(s.fieldEvidence.garden.environments,{pond:'water',meadow:'grass',ridge:'dry'});
+ assert.match(renderFieldMission(s,u),/물가/);
  drop('plant:aloe','plant:pond');assert.deepEqual(s.fieldEvidence.garden.plants,{},'맞지 않는 땅에는 심기지 않는다');assert.equal(u.fieldMission.gardenMiss,'pond');
  for(const [plant,z] of [['hyacinth','pond'],['cherry','meadow'],['aloe','ridge']])drop('plant:'+plant,'plant:'+z);
  assert.equal(fieldMissionReady(s,3),false);act('field-garden-rain');assert.equal(fieldMissionReady(s,3),true);
  drop('plant:aloe','plant:meadow');assert.equal(fieldMissionReady(s,3),true,'틀린 자리는 거절되어 시험 결과가 그대로다');
  drop('plant:cherry','plant:meadow');assert.equal(fieldMissionReady(s,3),true);
  drop('environment:grass','environment:meadow');assert.equal(fieldMissionReady(s,3),true);act('field-garden-ground');assert.equal(fieldMissionReady(s,3),true);
- act('field-place-environment','water:meadow');assert.equal(fieldMissionReady(s,3),false,'실제로 환경을 바꾸면 이전 시험은 더 이상 유효하지 않다');
+ act('field-place-environment','water:meadow');assert.equal(fieldMissionReady(s,3),true,'맞지 않는 그림표는 붙지 않아 시험 결과가 그대로다');
 });
 test('가방 현장은 보통·연잎만·덮개만·둘 다 비 시험으로 끝난다',()=>{
  const {s,act}=setup(8),bag=()=>s.fieldEvidence.bag;act('field-bag-test');assert.equal(bag().tests.length,0,'예상 전에는 비를 내리지 않는다');

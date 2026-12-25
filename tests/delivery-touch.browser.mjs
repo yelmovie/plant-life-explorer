@@ -117,7 +117,7 @@ try{
  await complete(2);
 
  // 4장: card → bed taps, then a plant → reason connection on the student's garden.
- await enter(3);await act('field-garden-ground');await field(`e.garden.environments.ridge==='dry'`);
+ await enter(3);await act('field-garden-ground');for(const [env,z] of [['water','pond'],['grass','meadow'],['dry','ridge']]){await tap(`[data-field-item="environment:${env}"]`);await tap(`[data-field-drop="environment:${z}"]`);}await field(`e.garden.environments.ridge==='dry'`);
  await stage(1);await tap('[data-field-item="plant:hyacinth"]');await tap('[data-field-drop="plant:ridge"]');
  check(Object.keys((await saved()).fieldEvidence.garden.plants).length===0,'4장: a wrong bed refuses the plant without penalty');
  for(const [p,z] of [['hyacinth','pond'],['cherry','meadow'],['aloe','ridge']]){await tap(`[data-field-item="plant:${p}"]`);await tap(`[data-field-drop="plant:${z}"]`);}
