@@ -33,7 +33,8 @@ test('확대 관찰과 두 분류를 차례대로 해야 은행잎의 새 짝을
  learningAction(s,u,'leaf-partner','cherry');assert.equal(s.leafPartner,'');
  sortLeaves(s,u,'narrow');
  assert.match(learningAction(s,u,'leaf-partner','grass'),/은행잎의 폭/);assert.equal(pageReady(s,1),false);
- learningAction(s,u,'leaf-partner','cherry');assert.equal(pageReady(s,1),true);
+ assert.match(learningAction(s,u,'leaf-partner','cherry'),/빛나는 곳/,'보기를 차례로 눌러서는 넘어가지 않는다');assert.equal(pageReady(s,1),false);
+ learningAction(s,u,'look-again');learningAction(s,u,'leaf-partner','cherry');assert.equal(pageReady(s,1),true);
  const restored=restoreState(JSON.stringify(s));assert.equal(pageReady(restored,1),true);assert.equal(restored.leafPartner,'cherry');
  assert.deepEqual(restored.groupsByRule,{edge:{cherry:'yes',ginkgo:'no',grass:'no'},narrow:{cherry:'no',ginkgo:'no',grass:'yes'}});
 });

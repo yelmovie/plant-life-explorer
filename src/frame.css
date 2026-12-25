@@ -1345,3 +1345,9 @@ body dialog .challenge-tally { padding: 6px 14px; border-radius: 12px; backgroun
 /* 재도전 단추가 더해진 장소 카드: 단추를 좁혀 두 줄로 꺾지 않고, 자리가 모자라면 다음 줄로 넘긴다. */
 body dialog .dialog-actions:has([data-action="challenge-start"]) { flex-wrap: wrap; }
 body dialog .dialog-actions:has([data-action="challenge-start"]) > .btn { flex: 1 1 auto; white-space: nowrap; }
+
+/* 12-25 까닭을 틀리면: 보기는 흐려지고 힌트가 가리키는 곳만 빛난다. 그곳을 다시 누르면 보기가 열린다. */
+#app .choice-dim { opacity: .45; filter: saturate(.6); }
+#app .look-here { position: relative; z-index: 2; cursor: pointer; outline: 4px solid #e8a33a; outline-offset: 3px; border-radius: 14px; box-shadow: 0 0 0 10px #f4c56a55; animation: look-here 1.2s ease-in-out infinite; }
+@keyframes look-here { 50% { box-shadow: 0 0 0 16px #f4c56a22; } }
+@media (prefers-reduced-motion: reduce) { #app .look-here { animation: none; } }

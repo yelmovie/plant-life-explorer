@@ -1,3 +1,4 @@
+import {createChoiceLock} from './choice-lock.js';
 import {canIssueGardenCertificate} from './certificate.js';
 import {coreResponse} from './response-tracking.js';
 import {PLANTS,HABITAT_PLANTS,HABITATS,HABITAT_COMPARE_PLANT,PAGES,SEASONS,pageReady,fieldSeasonReview,fieldBagReview,SEASON_REVIEW,seasonReviewPlant,seasonReviewDone,seasonReviewAttempt,singleFieldRecord,gardenReviewReady,gardenReviewPlant,BAG_REVIEW_ANSWERS,gardenSnapshot,gardenPlants,missionDone,gardenPlaced,gardenValid,comparisonPair,canFinish,presetTerrain,LEAF_PARTNER,addMiss,awardStamp,terrainReady,TERRAIN_MIN,misplacedPlants,misfitNote,LEAF_SORT_RULES,placedLeafGroup,leafSortDone,activeLeafRule,canPickLeafPartner,leafSortAttempt} from './model.js';
@@ -207,7 +208,43 @@ export function renderEnding(s,grid){return `<main class="ending ending-celebrat
 
 // Each answer records the student's choice, not an automatic completion click.
 // Wrong picks add a 'miss' (헛다리) to the mission and return a clue, never a penalty.
+// 12-25: a wrong reason dims the choices and lights only the place the hint names; looking there again opens them.
+// No penalty, no wait. Each value: where to look ([selector, the action that counts as looking]) for that question.
+const REASON_LOOK={
+ 'leaf-partner':()=>['.leaf-sort-placed .ginkgo-leaf','look-again'],
+ 'season-review-answer':()=>['.season-review-pair figure','look-again'],
+ 'experiment-answer':()=>['.specimen-focus','press-petiole'],
+ 'habitat-compare-answer':id=>[`.habitat-compare-card[data-id="${esc(id)}"]`,'look-again'],
+ 'garden-review-reason':()=>['.field-review-bed.is-picked','look-again'],
+};
+const LOCK_NOTE='먼저 빛나는 곳을 다시 봐.';
+export const choiceLockOf=(s,u)=>u.choiceLock?.page===s.page&&u.choiceLock.kit.locked?u.choiceLock:null;
 export function learningAction(s,u,a,id){
+ const lock=choiceLockOf(s,u);
+ if(lock){
+  const r=lock.kit.press(a==='garden-review-link'?'garden-review-reason':a);
+  if(r==='block'){u.activityFeedback=LOCK_NOTE;return LOCK_NOTE;}
+  if(r==='open'){u.choiceLock=null;u.activityFeedback='';}
+ }
+ if(a==='look-again')return '';
+ const misses=s.misses.reduce((n,v)=>n+v,0);
+ const result=learningActionRun(s,u,a,id);
+ const reason=a==='garden-review-link'?'garden-review-reason':a;
+ if(REASON_LOOK[reason]&&s.misses.reduce((n,v)=>n+v,0)>misses){
+  const [look,lookAction]=REASON_LOOK[reason](id),kit=createChoiceLock({pick:[reason],look:[lookAction]});kit.press(reason,{missed:true});
+  u.choiceLock={page:s.page,pick:reason==='garden-review-reason'?['garden-review-reason','garden-review-link']:[reason],look,lookAction,kit};
+ }
+ return result;
+}
+// After render: dim the locked choices and make the lit place pressable. No lit place found means no lock, so it never strands.
+export function markChoiceLock(main,lock){
+ const t=lock&&main?.querySelector(lock.look);if(!t)return;
+ for(const a of lock.pick)main.querySelectorAll(`[data-action="${a}"]`).forEach(b=>{b.setAttribute('aria-disabled','true');b.dataset.reason=LOCK_NOTE;b.classList.add('choice-dim');});
+ t.classList.add('look-here');if(lock.lookAction!=='look-again')return;
+ t.dataset.action='look-again';t.removeAttribute('aria-disabled');
+ if(t.tagName!=='BUTTON'){t.setAttribute('role','button');t.tabIndex=0;t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click();}});}
+}
+function learningActionRun(s,u,a,id){
  if(a==='leaf-drop'){
   if(!u.leafPick){u.activityFeedback='먼저 잎 카드를 하나 골라 줘.';return u.activityFeedback;}
   const [rule,group]=String(id).split(':');

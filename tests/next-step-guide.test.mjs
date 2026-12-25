@@ -28,7 +28,7 @@ test('잎 비교는 같은 확대 버튼 하나로 마치고, 짝 고르기 안�
  sortLeaves(s,u,'edge');g=expectLeft(s,u,2);assert.equal(g.target,'[data-action="leaf-rule"][data-id="narrow"]');
  sortLeaves(s,u,'narrow');g=expectLeft(s,u,1);assert.equal(g.target,'.leaf-partner-question');assert.equal(g.anchor,'ask');
  learningAction(s,u,'leaf-partner','grass');expectLeft(s,u,1);
- learningAction(s,u,'leaf-partner','cherry');expectLeft(s,u,0);
+ learningAction(s,u,'look-again');learningAction(s,u,'leaf-partner','cherry');expectLeft(s,u,0);
 });
 test('계절 사진: 식물 탭 → 겨울로 이동 → 예상 → 땅속 보기 → 찍기 순서로 손가락이 안내한다',()=>{
  const [s,u]=open(2);let g=expectLeft(s,u,2);assert.equal(g.target,'[data-action="season"][data-id="3"]');assert.deepEqual(g.next.jump,['season','3']);
@@ -54,7 +54,7 @@ test('잎자루 실험과 사는 곳 잇기도 남은 항목과 손가락 자리
  s.experiment.step=4;g=expectLeft(s,u,1);assert.equal(g.target,'.reason-cards > p');learningAction(s,u,'experiment-answer','air');expectLeft(s,u,0);
  s.page=5;g=expectLeft(s,u,1);assert.equal(g.target,'.habitat-compare-question');assert.equal(g.anchor,'ask');
  learningAction(s,u,'habitat-compare-answer','cherry');expectLeft(s,u,1);
- learningAction(s,u,'habitat-compare-answer','aloe');
+ learningAction(s,u,'look-again');learningAction(s,u,'habitat-compare-answer','aloe');
  expectLeft(s,u,0);
 });
 test('정원: 땅 칸 수와 식물 심기가 항목으로 남고 심기 전엔 카드, 고른 뒤엔 정원을 가리킨다',()=>{

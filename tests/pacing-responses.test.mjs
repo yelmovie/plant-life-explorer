@@ -47,7 +47,7 @@ test('은행잎 새 짝의 첫 선택과 고친 선택이 남고 맞춘 뒤에�
  sortLeaves(s,u,'edge');sortLeaves(s,u,'narrow');
  const sort=s.learningRecords[0].responses['core:leaf-sort:edge:ginkgo'];
  assert.equal(sort.first,'톱니가 있어');assert.equal(sort.last,'톱니가 없어');assert.equal(sort.wrong,1);
- learningAction(s,u,'leaf-partner','grass');learningAction(s,u,'leaf-partner','cherry');
+ learningAction(s,u,'leaf-partner','grass');learningAction(s,u,'look-again');learningAction(s,u,'leaf-partner','cherry');
  const record=s.learningRecords[0].responses['core:leaf-partner'];
  assert.equal(record.first,'강아지풀');assert.equal(record.last,'벚나무');
  assert.equal(record.wrong,1);assert.equal(record.correct,true);
@@ -60,12 +60,12 @@ test('한 번의 식물 비교에서 실제 선택과 수정만 기록한다',()
  const s=freshState(),u={};s.page=5;s.experiment.step=4;s.experimentAnswer='air';
  learningAction(s,u,'habitat-compare-answer','unknown');
  assert.deepEqual(s.learningRecords[2].responses,{});
- const hyacinthHint=learningAction(s,u,'habitat-compare-answer','hyacinth');
+ const hyacinthHint=learningAction(s,u,'habitat-compare-answer','hyacinth');learningAction(s,u,'look-again');
  const cherryHint=learningAction(s,u,'habitat-compare-answer','cherry');
  assert.match(hyacinthHint,/잎자루를 눌렀을 때/);
  assert.match(cherryHint,/땅속으로 뻗은 뿌리/);
  assert.equal(s.habitatCompareAnswer,'');
- learningAction(s,u,'habitat-compare-answer','aloe');
+ learningAction(s,u,'look-again');learningAction(s,u,'habitat-compare-answer','aloe');
  learningAction(s,u,'habitat-compare-answer','cherry');
  const r=s.learningRecords[2].responses['core:habitat-compare'];
  assert.equal(r.first,'부레옥잠');assert.equal(r.last,'알로에');

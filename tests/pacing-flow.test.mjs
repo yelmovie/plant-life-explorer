@@ -44,7 +44,7 @@ test('계절 현장 뒤에는 벚나무와 씀바귀를 하나씩 확인하고 �
  learningAction(s,u,'season-review-plant','sowthistle');
  learningAction(s,u,'season-review-answer','root');assert.equal(s.seasonReviewCherry,false);
  learningAction(s,u,'season-review-answer','leaf');assert.match(u.activityFeedback,/잎이 떨어진 뒤/);
- learningAction(s,u,'season-review-answer','bud');assert.equal(pageReady(s,3),false);
+ learningAction(s,u,'look-again');learningAction(s,u,'season-review-answer','bud');assert.equal(pageReady(s,3),false);
  assert.match(view(),/씀바귀 살펴보기/);
  const partial=restoreState(JSON.stringify(s));assert.match(view(partial,{}),/data-review-plant="sowthistle"/);
  learningAction(s,u,'season-review-plant','sowthistle');

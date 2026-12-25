@@ -124,7 +124,8 @@ test('현장 정원의 식물과 까닭을 잇고 원래 자리를 그대로 기
  learningAction(s,u,'garden-review-pick','aloe');assert.deepEqual(s.garden,original);
  assert.equal(pageReady(s,7),false);assert.deepEqual(s.gardenReasons,[]);
  learningAction(s,u,'garden-review-link','aloe:cherry');assert.equal(pageReady(s,7),false);
- learningAction(s,u,'garden-review-link','aloe:aloe');assert.equal(pageReady(s,7),true);
+ assert.match(learningAction(s,u,'garden-review-link','aloe:aloe'),/빛나는 곳/,'틀린 뒤에는 고른 식물을 다시 봐야 보기가 열린다');assert.equal(pageReady(s,7),false);
+ learningAction(s,u,'look-again');learningAction(s,u,'garden-review-link','aloe:aloe');assert.equal(pageReady(s,7),true);
  carryFieldEvidence(s,3);assert.deepEqual(s.garden,original);
  assert.deepEqual(s.gardenPhoto.cells[10],['dry','aloe']);
  const back=restoreState(JSON.stringify(s));assert.equal(pageReady(back,7),true);assert.equal(back.garden.aloe,10);
