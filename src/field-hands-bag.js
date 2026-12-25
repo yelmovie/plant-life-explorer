@@ -90,7 +90,8 @@ function mountRain(stage,{ui,onAction,on,later,animate,calm,say}){
  const finish=()=>{
   phase='done';
   stage.classList.remove('raining');
-  say((lotus?'겉면의 물방울이 굴러갔어.':'천에 젖은 자국이 남았어.')+' '+(covered?'덮개가 입구로 향한 물을 막았어.':'열린 입구로 물이 들어갔어.'));
+  // Only what was seen: why the parts keep the notebook dry is the rain-cloud review's question later.
+  say((lotus?'겉면의 물방울이 굴러갔어.':'천에 젖은 자국이 남았어.')+' '+(lotus&&covered?'공책이 뽀송해.':'공책이 젖었어.'));
   later(()=>onAction('field-bag-test',''),calm?700:1000);
  };
  // 자동 진행 rains the same way a tap on the cloud does.

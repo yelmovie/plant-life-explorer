@@ -24,7 +24,7 @@ export const FIELD_ZONES=['pond','meadow','ridge'];
 export const FIELD_ENV={pond:'water',meadow:'grass',ridge:'dry'};
 export const FIELD_PLANTS={hyacinth:'water',cherry:'grass',aloe:'dry'};
 const FLOAT_RESULT={air:'float',solid:'sink'};
-const GARDEN_CLUE={hyacinth:'부레옥잠은 잎자루 속 공기로 물에 떠서 살아. 물이 고인 곳을 찾아 봐.',cherry:'벚나무는 땅속 뿌리로 흙의 물을 빨아들여. 빗물이 스며든 흙을 찾아 봐.',aloe:'알로에는 두꺼운 잎에 물을 저장해. 물이 금방 빠지는 마른 땅을 찾아 봐.'};
+const GARDEN_CLUE={hyacinth:'부레옥잠은 잎자루 속 공기로 물에 떠서 살아. 물이 고인 곳을 찾아 봐.',cherry:'벚나무는 땅속 뿌리로 흙의 물을 빨아들여. 빗물이 스며든 흙을 찾아 봐.',aloe:'알로에는 두꺼운 잎에 물을 저장해. 빗물이 흘러가 버려 금방 마르는 땅을 찾아 봐.'};
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const unique=(v,allowed)=>[...new Set(Array.isArray(v)?v.filter(x=>allowed.includes(x)):[])];
 const map=(v,keys,values)=>Object.fromEntries(keys.filter(k=>values.includes(obj(v)[k])).map(k=>[k,v[k]]));
@@ -94,6 +94,8 @@ export function fieldSteps(e,m){
 // 12-25: step 2 of the bag opens with one water drop on plain cloth (soaks in) and on a lotus leaf (rolls off); the
 // lotus bags wait for it. Screen state only, so the save format is unchanged; a save that rained on a lotus bag has seen it.
 export const leafDropSeen=(e,u)=>!!(u?.leafDrop?.lotus&&u.leafDrop.cloth)||e.bag.tests.some(t=>t.surface==='lotus');
+// The desk stays after both drops so the lotus drop can finish rolling; the student leaves it with 「가방 고르러 가기」.
+export const leafDropDesk=(e,u)=>!leafDropSeen(e,u)||!!u?.leafDrop&&!u.leafDrop.go;
 export const fieldMissionReady=(state,m)=>Number.isInteger(m)&&m>=0&&m<5&&fieldSteps(normalizeFieldEvidence(state.fieldEvidence),m).every(Boolean);
 const feedback=(u,message,success=false)=>{u.feedback=message;u.success=success;return message;};
 const removeValue=(m,value)=>{for(const k of Object.keys(m))if(m[k]===value)delete m[k];};
@@ -189,7 +191,7 @@ function applyFieldActionCore(state,ui,action,id=''){
  // A rain on the three bare beds shows where water pools, soaks in, or runs off. It can be rained again; the beds get their
  // ground (and name) only from the picture tags the student sticks on them (field-place-environment).
  if(action==='field-garden-ground'){
-  u.gardenRainN=(u.gardenRainN||0)+1;return feedback(u,FIELD_ZONES.every(z=>e.garden.environments[z]===FIELD_ENV[z])?'벌써 땅마다 이름이 있어.':'비가 그쳤어. 빗물이 어떻게 됐는지 그림표를 땅에 붙여 봐.',true);
+  u.gardenRainN=(u.gardenRainN||0)+1;return feedback(u,FIELD_ZONES.every(z=>e.garden.environments[z]===FIELD_ENV[z])?'벌써 땅마다 이름이 있어.':'비가 그쳤어.',true);
  }
  // A plant only goes into ground that suits it; a wrong bed keeps the card and says why.
  if(action==='field-place-plant'){
@@ -212,9 +214,10 @@ function applyFieldActionCore(state,ui,action,id=''){
  }
  // A bag card puts that ready-made bag on the stand; its rain starts by itself (no attaching or removing parts).
  if(action==='field-leaf-drop'){
+  if(a==='go'){if(!leafDropSeen(e,u))return '';(u.leafDrop??={}).go=true;return feedback(u,'',true);}
   if(!['lotus','cloth'].includes(a))return '';(u.leafDrop??={})[a]=true;
   const said=a==='lotus'?'연잎 위 물방울은 또르르 굴러떨어졌어.':'보통 천 위 물방울은 스며들었어.';
-  return feedback(u,said+(leafDropSeen(e,u)?' 이제 가방 카드를 골라 비를 내려 봐.':a==='lotus'?' 보통 천에도 떨어뜨려 봐.':' 연잎에도 떨어뜨려 봐.'),true);
+  return feedback(u,said+(leafDropSeen(e,u)?'':a==='lotus'?' 보통 천에도 떨어뜨려 봐.':' 연잎에도 떨어뜨려 봐.'),true);
  }
  if(action==='field-bag-try'){
   const bag=e.bag,[surface,cover]=String(id).split(':'),key=`${surface}:${cover}`;if(!FIELD_BAG_VARIANTS.includes(key))return '';

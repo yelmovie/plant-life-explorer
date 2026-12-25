@@ -228,5 +228,7 @@
 #app .drop-cloth.seen .drop-bead { width: 70px; height: 34px; margin-left: -35px; border-radius: 50%; background: radial-gradient(ellipse, #3d6f8f66 0 45%, #3d6f8f22 70%, transparent 72%); box-shadow: none; animation: drop-soak .8s ease-out both; }
 #app .drop-lotus.seen .drop-bead { animation: drop-roll 1.3s ease-in both; }
 @keyframes drop-soak { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+#app .leaf-drop-go { justify-self: center; min-height: 52px; padding: 0 26px; font-size: 20px; animation: drop-go-in .35s 1.3s ease-out both; }
+@keyframes drop-go-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes drop-roll { 0% { transform: translate(0, -40px); } 30% { transform: translate(0, 0); } 100% { transform: translate(140px, 90px) rotate(240deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #app .drop-cloth.seen .drop-bead, #app .drop-lotus.seen .drop-bead { animation: none; } #app .drop-lotus.seen .drop-bead { transform: translate(60px, 40px); opacity: .5; } }

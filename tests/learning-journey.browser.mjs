@@ -157,7 +157,7 @@ try{
  await stage(1);
  // 12-25: step 2 opens at the drop desk. The drop is dragged onto the lotus leaf; the cloth is pressed.
  await stroke(line(await center(page.locator('.leaf-drop-token')),await center(page.locator('[data-field-drop="surface:lotus"]')),10));
- await page.locator('.drop-lotus.seen').waitFor();await a('field-drop','surface:cloth');await page.locator('.bag-picks').waitFor();
+ await page.locator('.drop-lotus.seen').waitFor();await a('field-drop','surface:cloth');await a('field-leaf-drop','go');await page.locator('.bag-picks').waitFor();
  // One tap on a bag card puts that bag on the stand and rains on it by itself.
  for(const [k,n] of [['lotus:open',2],['plain:flap',3],['lotus:flap',4]]){await a('field-bag-try',k);await evidence(`JSON.parse(localStorage['green-garden-mvp-v2']).fieldEvidence.bag.tests.length===${n}`);}
  const trials=(await saved()).fieldEvidence.bag.tests;assert.deepEqual(trials.map(t=>t.notebookDry),[false,false,false,true]);assert.deepEqual(trials.map(t=>t.rolls),[false,true,false,true]);
@@ -167,6 +167,9 @@ try{
  await stroke(line(await center(page.locator('.cloud-home .review-cloud')),await center(page.locator('[data-action="bag-cloud"][data-id="lotus:opening"]')),10));
  await page.locator('.cloud-bag[data-cloud-bag="lotus"].wet').waitFor();
  await a('bag-cloud','cover:opening');await a('bag-cloud','cover:cloth');await page.locator('.cloud-bag[data-cloud-bag="both"]').waitFor();
+ // The cloud goes back home after each rain, so it can be dragged again; the both-parts bag needs both spots.
+ await stroke(line(await center(page.locator('.cloud-home .review-cloud')),await center(page.locator('[data-action="bag-cloud"][data-id="both:opening"]')),10));
+ assert.equal(await page.locator('.bag-review-board .field-review-result').count(),0,'한 곳만으로는 끝나지 않는다');
  await a('bag-cloud','both:cloth');await page.locator('.bag-review-board .field-review-result').waitFor();
  await snap('invention-compared');await completePage();await missionDone(4,'fixed');
  await a('report');await a('note-open','4');await a('note-sticker');await page.locator('.note-quiz summary').tap();await a('note-check','4:0');await a('note-check','4:1');await close();

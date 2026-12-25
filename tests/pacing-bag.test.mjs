@@ -25,10 +25,11 @@ test('현장 시험 결과에 대한 한 응답으로 가방 기록을 마치고
  learningAction(s,u,'bag-cloud','both:opening');assert.equal(pageReady(s,9),false,'약한 곳 두 곳을 찾기 전에는 두 부품 가방이 없다');
  learningAction(s,u,'bag-cloud','lotus:cloth');assert.match(u.activityFeedback,/뽀송/);learningAction(s,u,'bag-cloud','lotus:opening');assert.match(u.activityFeedback,/젖었어/);
  learningAction(s,u,'bag-cloud','cover:opening');assert.match(u.activityFeedback,/뽀송/);learningAction(s,u,'bag-cloud','cover:cloth');assert.match(u.activityFeedback,/젖었어/);assert.equal(pageReady(s,9),false);
+ learningAction(s,u,'bag-cloud','both:opening');assert.equal(pageReady(s,9),false,'두 부품 가방은 한 곳만으로 끝나지 않는다');assert.match(u.activityFeedback,/천 위에도/);
  learningAction(s,u,'bag-cloud','both:cloth');assert.equal(testValid(s),true);assert.equal(pageReady(s,9),true);
  assert.equal(pageReady(restoreState(JSON.stringify(s)),9),true);assert.deepEqual(s.tests,[]);assert.equal(s.testPrediction,'surface');
  assert.match(renderActivity(s,{activityMode:'explore'},()=>''),/그래서 둘 다 필요해!/);
- const back=renderActivity(restoreState(JSON.stringify(s)),{activityMode:'explore'},()=>'');assert.match(back,/그래서 둘 다 필요해!/);assert.doesNotMatch(back,/아직 비가 안 왔어/,'다시 열어도 끝낸 판은 세 가방 결과를 보인다');
+ const back=renderActivity(restoreState(JSON.stringify(s)),{activityMode:'explore'},()=>'');assert.match(back,/그래서 둘 다 필요해!/);assert.doesNotMatch(back,/아직 비가 안 왔어/,'다시 열어도 끝낸 판은 세 가방 결과를 보인다');assert.match(back,/입구 위 비 → 공책 뽀송[\s\S]*천 위 비 → 공책 뽀송/,'두 부품 가방은 두 줄로 보인다');
  act('field-bag-reset');assert.equal(fieldMissionReady(s,4),false);assert.equal(pageReady(s,9),false);
 });
 

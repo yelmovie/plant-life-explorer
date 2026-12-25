@@ -19,8 +19,10 @@ export function mountGardenHands(root,ui){
   if(plant&&plant!==was.plant)b.classList.add('just-planted');
  });
  if(fresh||(rained&&seen&&!seen.rained)){
+  // Tags and the bubble wait until the rain stops, so "비가 그쳤어" is never read while it is still raining.
+  const wait=[...(root.closest('main')||root).querySelectorAll('.garden-tags,.guide-bubble')];wait.forEach(el=>el.classList.add('rain-wait'));
   field.classList.add('storm');zones.forEach(z=>z.classList.add('wet'));
-  later(()=>{field.classList.remove('storm');zones.forEach(z=>z.classList.remove('wet','pooling','damp','dried'));if(rained)field.classList.add('rainbow');},RAIN_MS);
+  later(()=>{field.classList.remove('storm');zones.forEach(z=>z.classList.remove('wet','pooling','damp','dried'));wait.forEach(el=>el.classList.remove('rain-wait'));if(rained)field.classList.add('rainbow');},RAIN_MS);
  }
  return ()=>timers.forEach(clearTimeout);
 }

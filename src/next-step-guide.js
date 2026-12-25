@@ -4,7 +4,7 @@
 // pointing hand; jump = [action,id] that brings that control on screen (tab, plant card, season stop).
 // The hand never tells the answer. It never points at a choice, never names the leaf that is wrong, and never lies over the
 // choices: a question line is marked from above (anchor 'ask'), a picture or a row by its bottom edge (anchor 'edge').
-import {fieldSeasonReview,seasonReviewPlant,seasonReviewDone,fieldBagReview,gardenReviewReady,gardenReviewPlant,HABITAT_PLANTS,HABITATS,TERRAIN_MIN,terrainCount,gardenValid,pageReady,designKey,currentTrial,comparisonPair,inventionEvidence,leafSortDone,activeLeafRule} from './model.js';
+import {fieldSeasonReview,seasonReviewPlant,seasonReviewDone,fieldBagReview,cloudFound,gardenReviewReady,gardenReviewPlant,HABITAT_PLANTS,HABITATS,TERRAIN_MIN,terrainCount,gardenValid,pageReady,designKey,currentTrial,comparisonPair,inventionEvidence,leafSortDone,activeLeafRule} from './model.js';
 import {seasonEvidenceReady} from './inquiry.js';
 import {fieldSteps,normalizeFieldEvidence,fieldMissionReady} from './field-missions-state.js';
 import {fieldTodo,fieldStageLabels} from './field-missions.js';
@@ -100,7 +100,8 @@ function designItems(s){
   item('predict','어느 가방이 덜 젖을지 예상하기',s.completed[8]||!!s.testPrediction,ask('.invention-brief > p','먼저 예상해 봐'))];
 }
 function testItems(s,u){
- if(fieldBagReview(s))return [item('bag-why','비구름으로 가방의 약한 곳 찾기',pageReady(s,9),{target:'.cloud-review .review-cloud',tip:'구름을 가방 위로 옮겨 봐'})];
+ // The hand stays on the cloud at home (never over a spot button); the tip follows the play: weak spots first, then the both-parts bag.
+ if(fieldBagReview(s))return [item('bag-why','비구름으로 가방의 약한 곳 찾기',pageReady(s,9),{target:'.cloud-review .cloud-home .review-cloud',tip:cloudFound(u?.bagCloud)?'두 부품 가방의 입구 위와 천 위에 비를 내려 봐':'구름을 가방의 입구나 천 위로 옮겨 봐'})];
  const last=currentTrial(s),pair=comparisonPair(s),proof=inventionEvidence(s),finished=s.design.surface==='lotus'&&s.design.cover==='flap';
  let target=null,tip='',anchor;
  if(u.testing){tip='비가 내리는 중…';}
@@ -135,6 +136,9 @@ export function activityGuide(s,u={}){
  // What is in front of the student comes first (the open tab, the picked card); only then the first item left.
  const undone=items.filter(it=>!it.done),next=undone.find(it=>!it.jump)||undone[0]||null,left=undone.length;
  const target=ready?null:next?.target||null,tip=ready?'다 했어! 아래 버튼을 눌러 봐':next?.tip||'';
+ // A wrong reason locks the choices (learning.js choiceLockOf): the hand and the bubble point at the lit place to look at again.
+ const lock=!field&&!ready&&u.choiceLock?.page===p&&u.choiceLock.kit?.locked?u.choiceLock:null;
+ if(lock)return {field,ready,items,next,left,target:lock.look,tip:'빛나는 곳을 눌러 다시 봐',anchor:'in'};
  return {field,ready,items,next,left,target,tip,anchor:next?.anchor||'in'};
 }
 

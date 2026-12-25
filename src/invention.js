@@ -64,16 +64,17 @@ function testSummary(s,u){
 function renderFieldBagReview(s,u,review){
  const done=s.bagReviewAnswer==='both',c=u.bagCloud||{seen:{},last:{}},found=done||cloudFound(c);
  const cloud=`<span class="review-cloud" data-drag="cloud" aria-hidden="true"></span>`;
- // Once both weak spots are found, the two one-part bags keep showing the spot that wet the notebook.
- const card=bag=>{const b=CLOUD_BAGS[bag],last=found&&bag!=='both'?{spot:bag==='lotus'?'opening':'cloth',wet:true}:c.last?.[bag]||(done?{spot:'opening',wet:false}:null),here=c.at?.startsWith(bag+':')?c.at.split(':')[1]:'';
+ // Once both weak spots are found, the two one-part bags keep showing the spot that wet the notebook;
+ // the both-parts bag lists each spot it got rain on (both when the review is done, also after a reload).
+ const card=bag=>{const b=CLOUD_BAGS[bag],notes=bag==='both'?['opening','cloth'].filter(sp=>done||c.seen?.['both:'+sp]).map(spot=>({spot,wet:false})):[found?{spot:bag==='lotus'?'opening':'cloth',wet:true}:c.last?.[bag]].filter(Boolean),last=notes[0],here=c.at?.startsWith(bag+':')?c.at.split(':')[1]:'';
   const spot=(id,label)=>`<button type="button" class="cloud-spot spot-${id} ${here===id?'is-raining':''} ${c.seen?.[bag+':'+id]?'tried':''}" data-action="bag-cloud" data-id="${bag}:${id}" data-drop="bag-spot">${label}</button>`;
   return `<article class="cloud-bag ${last?(last.wet?'wet':'dry'):''}" data-cloud-bag="${bag}"><h2>${b.name}</h2>
    <div class="cloud-bag-pic">${bagArt(b)}${done?'':spot('opening','입구 위')+spot('cloth','천 위')}${here?`<span class="cloud-at at-${here}">${cloud}<i class="cloud-rain"></i></span>`:''}</div>
-   <div class="cloud-note">${last?`${assetImage(last.wet?'notebook_wet':'notebook_dry','',true).replace(/alt="[^"]*"/,'alt=""')}<b>${last.spot==='opening'?'입구':'천'} 위 비 → 공책 ${last.wet?'젖음':'뽀송'}</b>`:'<b class="cloud-wait">아직 비가 안 왔어</b>'}</div></article>`;};
- const say=done?`${icon('check',20)} ${BAG_REVIEW_ANSWERS.both} <b>그래서 둘 다 필요해!</b>`:found?'두 가방의 약한 곳을 찾았어! 두 부품을 모두 단 가방에도 비를 내려 봐.':'비구름을 끌어 가방의 입구나 천 위에 놓아 봐. 공책이 젖는 곳을 찾아!';
+   <div class="cloud-note">${last?`${assetImage(last.wet?'notebook_wet':'notebook_dry','',true).replace(/alt="[^"]*"/,'alt=""')}<span class="cloud-note-lines">${notes.map(n=>`<b>${n.spot==='opening'?'입구':'천'} 위 비 → 공책 ${n.wet?'젖음':'뽀송'}</b>`).join('')}</span>`:'<b class="cloud-wait">아직 비가 안 왔어</b>'}</div></article>`;};
+ const say=done?`${icon('check',20)} ${BAG_REVIEW_ANSWERS.both} <b>그래서 둘 다 필요해!</b>`:found?(c.seen?.['both:opening']||c.seen?.['both:cloth']?'두 부품 가방의 남은 곳에도 비를 내려 봐.':'두 가방의 약한 곳을 찾았어! 두 부품을 모두 단 가방의 입구 위와 천 위에 비를 내려 봐.'):'비구름을 끌어 가방의 입구나 천 위에 놓아 봐. 공책이 젖는 곳을 찾아!';
  return `<div class="learning-layout"><section class="learning-scene"><div class="work-board field-review-board bag-review-board cloud-review">
    <p class="${done?'field-review-result':'bag-review-question'}" ${done?'role="status" tabindex="-1"':''}>${say}</p>
-   ${done||c.at?'':`<div class="cloud-home">${cloud}</div>`}
+   ${done?'':`<div class="cloud-home">${cloud}</div>`}
    <div class="cloud-bags" style="--n:${found?3:2}">${['lotus','cover',...(found?['both']:[])].map(card).join('')}</div>
  </div></section></div>`;
 }

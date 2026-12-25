@@ -7,7 +7,7 @@ import {freshState,restoreState,testDesign,HABITAT_PLANTS} from '../src/model.js
 import {fieldMissionAction} from '../src/field-missions.js';
 import {carryFieldEvidence} from '../src/field-bridge.js';
 // The bag review ends only through the cloud play: both weak spots, then rain on the both-parts bag.
-const cloudPlay=(s,u={})=>{for(const id of ['lotus:opening','cover:cloth','both:opening'])learningAction(s,u,'bag-cloud',id);};
+const cloudPlay=(s,u={})=>{for(const id of ['lotus:opening','cover:cloth','both:opening','both:cloth'])learningAction(s,u,'bag-cloud',id);};
 import {renderTests,renderDesign,predictionLine,predictionRecord} from '../src/invention.js';
 import {learningAction,renderActivity} from '../src/learning.js';
 import {renderResearchNotebook,notebookEntry} from '../src/research-notebook.js';

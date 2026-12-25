@@ -146,11 +146,12 @@ try{
  await tapCenter('[data-bag-cloud]');await field(`e.bag.tests.length===1`);
  await stage(1);check(await page.locator('.leaf-drop-bench').count()===1,'5장: the bag step opens with a water drop on cloth and lotus');
  for(const id of ['surface:cloth','surface:lotus'])await tap(`[data-action="field-drop"][data-id="${id}"]`);
+ check(await page.locator('.leaf-drop-bench').count()===1,'5장: the drop desk stays until the student moves on');await tap('[data-action="field-leaf-drop"][data-id="go"]');
  check(/가방 카드/.test(await page.locator('.bag-hint').innerText()),'5장: then it asks for a tap on a bag card');
  for(const [k,n] of [['lotus:open',2],['plain:flap',3],['lotus:flap',4]]){await tap(`[data-action="field-bag-try"][data-id="${k}"]`);await field(`e.bag.tests.length===${n}`);}
  check((await saved()).fieldEvidence.bag.tests.map(t=>t.notebookDry).join()==='false,false,false,true','5장: one tap per bag card rains on that bag by itself');
  await explore();check(await page.locator('.cloud-bag').count()===2,'5장: the review starts with the lotus-only and cover-only bags');
- for(const id of ['lotus:opening','cover:cloth','both:opening'])await act('bag-cloud',id);
+ for(const id of ['lotus:opening','cover:cloth','both:opening','both:cloth'])await act('bag-cloud',id);
  check(await page.locator('.bag-review-board .field-review-result').count()===1,'5장: the cloud play over the weak spots finishes the review');
  await complete(4);
 

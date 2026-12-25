@@ -1,7 +1,7 @@
 import {assetImage} from './asset-catalog.js';
 import {icon,plantArt,seasonArt,bagArt} from './art.js';
 import {mountGardenHands} from './field-hands-garden.js';
-import {FIELD_LEAVES,FIELD_ZONES,FIELD_PLANTS,normalizeFieldEvidence,fieldSteps,fieldMissionReady,fieldBagKey,applyFieldAction,FIELD_BAG_VARIANTS,leafScansLeft,leafCompared,leafCompareSummary,leafDropSeen} from './field-missions-state.js';
+import {FIELD_LEAVES,FIELD_ZONES,FIELD_PLANTS,normalizeFieldEvidence,fieldSteps,fieldMissionReady,fieldBagKey,applyFieldAction,FIELD_BAG_VARIANTS,leafScansLeft,leafCompared,leafCompareSummary,leafDropSeen,leafDropDesk} from './field-missions-state.js';
 import {mountFloatHands} from './field-hands-float.js';
 import {mountBagHands} from './field-hands-bag.js';
 import {mountLens,mountLeafSwipe,LENS_SPOTS,scanLeftText} from './field-hands-leaf.js';
@@ -100,7 +100,7 @@ function floatLab(e,u,stage){
 // Mission 4: a cloud tap shows how rain behaves on three bare beds; the student sticks a picture tag (pooled, soaked in,
 // ran off) on each bed and the ground names show once all three are on; plant cards go onto the matching ground
 // (a wrong bed shakes the card back); one more cloud tap rains on the finished garden.
-const BED={pond:'움푹 파인 낮은 땅',meadow:'평평한 흙땅',ridge:'높고 모래가 많은 땅'};
+const BED={pond:'움푹 파인 낮은 땅',meadow:'평평한 흙땅',ridge:'높고 비탈진 땅'};
 const RAINED={water:'빗물이 고여 있어',grass:'빗물이 흙에 스며들었어',dry:'빗물이 흘러가 말라 있어'};
 const TAG={water:['garden_tag_pool','고였어'],grass:['garden_tag_soak','스며들었어'],dry:['garden_tag_runoff','흘러갔어']};
 const tagArt=env=>`${assetImage(TAG[env][0],'garden-tag-picture',true)}<span>${TAG[env][1]}</span>`;
@@ -114,7 +114,9 @@ function garden(e,u,stage){
  const cards=stage===1?`<div class="garden-cards">${Object.entries(plantNames).filter(([id])=>!g.plants[id]).map(([id,n])=>source(`${plantArt(id)}<span>${n}</span>`,'plant:'+id,u,'garden-card')).join('')||'<p class="garden-done">세 식물을 모두 심었어!</p>'}</div>`
   :tagging?`<div class="garden-cards garden-tags">${['water','grass','dry'].filter(env=>!placedEnv.has(env)).map(env=>source(tagArt(env),'environment:'+env,u,'garden-card garden-tag')).join('')}</div>`:'';
  const zones=FIELD_ZONES.map(z=>{const env=g.environments[z],p=Object.keys(FIELD_PLANTS).find(p=>g.plants[p]===z),named=!!env&&grounded;
-  const ground=named?assetImage('habitat_'+env,'zone-ground-picture',true):'';
+  // The high slope reads as a slope before its name; after a rain it keeps the trails the water ran down (the trail fades in during the rain).
+  const wetSlope=stage===0&&(!!u.gardenRainN||tagging),bed=z==='ridge'&&!named?assetImage('garden_bed_slope','zone-bed-picture',true)+(wetSlope?assetImage('garden_bed_slope_runoff','zone-bed-picture bed-trace',true):''):'';
+  const ground=named?assetImage('habitat_'+env,'zone-ground-picture',true):bed;
   const label=named?`<strong>${envNames[env]}</strong><small class="field-zone-name">${RAINED[env]}</small>`:`<strong>${BED[z]}</strong>${env?`<span class="zone-tag">${tagArt(env)}</span>`:`<small class="field-zone-name">${tagging?'그림표를 붙여 줘':'비를 기다리는 땅'}</small>`}`;
   const inner=`<i class="zone-state" data-zone="${z}" data-env="${env||''}" data-plant="${p||''}" hidden></i><span class="zone-ground" aria-hidden="true">${ground}</span><span class="zone-water" aria-hidden="true"></span>${label}${p?plantArt(p)+`<span>${plantNames[p]}</span>`:stage===1?'<span class="field-plant-space">여기에 심기</span>':''}`;
   const cls=`field-garden-zone zone-${z} ${named?'has-env':'bare'} ${tagging?'after-rain':''} ${rained?'rained':''} ${missed===z?'missed':''}`;
@@ -141,9 +143,9 @@ function invention(e,u,stage){
  if(stage===0)return `<div class="bag-bench rain-bench bag-desk">${bagHint(last?'처음 가방은 공책이 젖었어. 이제 다른 가방 세 개에 비를 내려 보자!':u.keys?'아래의 <b>비 내리기</b> 버튼으로 보통 가방을 시험해 봐.':'구름을 <b>톡</b> 눌러 보통 가방에 비를 내려 봐.')}${rainStage(b,!last,last?'공책이 젖었어…':'')}<div class="bag-results">${trials(b,fresh)}</div>${rainBtn}</div>`;
  // Step 2: three ready-made bags. One tap puts a bag on the stand and rains on it; its card keeps the result.
  // Step 2 starts at the drop desk: plain cloth on the left (before), the lotus leaf on the right (after).
- if(stage===1&&!leafDropSeen(e,u)){
+ if(stage===1&&leafDropDesk(e,u)){
   const d=u.leafDrop||{},spot=(id,img,name,result)=>target(`${assetImage(img,'',true)}<b>${name}</b><small>${d[id]?result:'여기에 톡!'}</small>${d[id]?'<i class="drop-bead" aria-hidden="true"></i>':''}`,'surface:'+id,`leaf-drop-spot drop-${id} ${d[id]?'seen':''}`);
-  return `<div class="bag-bench leaf-drop-bench bag-desk">${bagHint(u.keys?'<b>물방울</b> 버튼을 고른 다음 <b>보통 천</b>이나 <b>연잎</b> 버튼을 눌러 줘.':'물방울을 끌어 보통 천과 연잎 위에 떨어뜨려 봐. 무엇이 다를까?')}<div class="leaf-drop-row">${spot('cloth','cloth_swatch','보통 천','스며들었어')}${source('<i class="drop-bead" aria-hidden="true"></i><span>물방울</span>','drop:water',u,'leaf-drop-token')}${spot('lotus','lotus_leaf_whole','연잎','또르르 굴러갔어')}</div></div>`;
+  return `<div class="bag-bench leaf-drop-bench bag-desk">${bagHint(leafDropSeen(e,u)?'두 물방울이 어떻게 달랐는지 살펴보고 <b>가방 고르러 가기</b>를 눌러 봐.':u.keys?'<b>물방울</b> 버튼을 고른 다음 <b>보통 천</b>이나 <b>연잎</b> 버튼을 눌러 줘.':'물방울을 끌어 보통 천과 연잎 위에 떨어뜨려 봐. 무엇이 다를까?')}<div class="leaf-drop-row">${spot('cloth','cloth_swatch','보통 천','스며들었어')}${source('<i class="drop-bead" aria-hidden="true"></i><span>물방울</span>','drop:water',u,'leaf-drop-token')}${spot('lotus','lotus_leaf_whole','연잎','또르르 굴러갔어')}</div>${leafDropSeen(e,u)?'<button type="button" class="btn mission-tool leaf-drop-go" data-action="field-leaf-drop" data-id="go">가방 고르러 가기</button>':''}</div>`;
  }
  if(stage===1){
   const both=fieldSteps(e,4)[1],auto=!!u.bagAutoRain&&untested,left=FIELD_BAG_VARIANTS.filter(k=>!b.tests.some(t=>t.key===k)).length;
@@ -160,7 +162,7 @@ const BUTTON_FEEDBACK='버튼으로 해 보자. 아래에서 표본이나 도구
 // A first-guess screen comes before the step's main task; the objective names only what is on screen.
 const objective=(e,m,stage,u)=>stage===0&&m===1&&!['tree','herb'].every(k=>e.seasons.predictions[k])?'먼저 예상 · 겨울에 잎이 보이지 않을 때 땅속은 어떨지 두 식물마다 골라 줘.'
  :stage===0&&m===4&&!e.bag.prediction?'먼저 예상 · 비가 와도 공책이 젖지 않으려면 무엇을 바꿔야 할지 골라 줘.'
- :stage===1&&m===4&&!leafDropSeen(e,u)?'물방울을 보통 천과 연잎 위에 떨어뜨려 봐.':objectives[m][stage];
+ :stage===1&&m===4&&leafDropDesk(e,u)?(leafDropSeen(e,u)?'두 물방울을 다 봤으면 가방을 고르러 가자.':'물방울을 보통 천과 연잎 위에 떨어뜨려 봐.'):objectives[m][stage];
 const stageOf=(u,mission)=>Number.isInteger(u?.stage)&&u.stage>=0&&u.stage<stages[mission].length?u.stage:0;
 // The first field step still to do (any order), so the screen can point the student at it.
 export function fieldTodo(state,ui,page=state.page){

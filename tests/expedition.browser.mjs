@@ -210,7 +210,7 @@ try{
     // 1: one cloud tap rains on the plain bag.
     await rain();await until(e=>e.bag.tests.length===1&&e.bag.tests[0].key==='plain:open','first rain test');assert.equal(await ready(4),false);
     // 2: one tap on a bag card rains on that bag; the same card again is refused; the last card by keyboard.
-    await stage(1);for(const id of ['surface:cloth','surface:lotus'])await tap(`[data-action="field-drop"][data-id="${id}"]`);await tap('[data-action="field-bag-try"][data-id="lotus:open"]');await until(e=>e.bag.tests.length===2,'lotus rain test');
+    await stage(1);for(const id of ['surface:cloth','surface:lotus'])await tap(`[data-action="field-drop"][data-id="${id}"]`);await tap('[data-action="field-leaf-drop"][data-id="go"]');await tap('[data-action="field-bag-try"][data-id="lotus:open"]');await until(e=>e.bag.tests.length===2,'lotus rain test');
     await tap('[data-action="field-bag-try"][data-id="lotus:open"]');result.wrongFeedback=await wrongFeedback('방금 비를 맞았어');assert.equal((await evidence()).bag.tests.length,2);
     await tap('[data-action="field-bag-try"][data-id="plain:flap"]');await until(e=>e.bag.tests.length===3,'flap rain test');
     await keyboardPress('[data-action="field-bag-try"][data-id="lotus:flap"]');const bag=(await until(e=>e.bag.tests.length===4,'both-parts rain test')).bag;

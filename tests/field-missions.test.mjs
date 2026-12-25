@@ -169,7 +169,9 @@ test('가방 카드: 한 번 누르면 그 가방이 올라가고, 어떤 순서
  // 12-25: the lotus bags wait for the water drop on plain cloth and on the lotus leaf; the cover-only bag does not.
  assert.match(act('field-bag-try','lotus:flap'),/물방울을 떨어뜨려/,'연잎을 보기 전에는 연잎 가방을 고를 수 없다');assert.deepEqual(bag().design,{surface:'plain',cover:'open'});
  assert.match(act('field-place','drop:water|surface:lotus'),/굴러떨어졌어.*보통 천에도/);assert.match(act('field-bag-try','lotus:open'),/물방울을 떨어뜨려/,'천도 봐야 열린다');
- assert.match(act('field-drop','surface:cloth'),/스며들었어.*가방 카드/,'물방울 자리를 누르기만 해도 떨어뜨린다');
+ assert.match(act('field-drop','surface:cloth'),/스며들었어/,'물방울 자리를 누르기만 해도 떨어뜨린다');
+ assert.match(renderFieldMission(s,ui),/leaf-drop-go[\s\S]*|살펴보고 <b>가방 고르러 가기/,'두 물방울을 본 뒤에도 굴러떨어지는 것을 보도록 장면이 남는다');assert.match(renderFieldMission(s,ui),/leaf-drop-go/);assert.doesNotMatch(renderFieldMission(s,ui),/bag-pick/);
+ act('field-leaf-drop','go');assert.match(renderFieldMission(s,ui),/bag-pick/,'「가방 고르러 가기」를 누르면 가방 카드가 나온다');
  assert.match(act('field-bag-try','lotus:flap'),/덮개 가방을 올렸어/);assert.deepEqual(bag().design,{surface:'lotus',cover:'flap'});assert.equal(ui.fieldMission.bagAutoRain,true,'카드를 누르면 비가 저절로 시작된다');
  act('field-bag-test');assert.equal(act('field-bag-try','plain:open'),'','처음 가방 카드는 없다');
  act('field-bag-try','plain:flap');act('field-bag-test');act('field-bag-try','lotus:open');act('field-bag-test');

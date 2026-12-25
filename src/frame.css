@@ -1223,6 +1223,8 @@ body .note-quiz > summary small { margin-left: 4px; padding: 2px 7px; border-rad
   #app .field-mission-view .garden-field .field-restoration { margin: 0; }
   #app .field-mission-view .garden-field .field-garden-zone { min-height: calc(var(--stage-h) - 150px); }
   #app .field-mission-view .garden-field .field-garden-zone.bare { background: linear-gradient(#efe4cfb8, #c9a97fd9); }
+  /* 비 뒤 평평한 흙땅은 스며든 물로 흙빛이 짙어진다. */
+  #app .field-mission-view .garden-field .field-garden-zone.bare.after-rain.zone-meadow { background: linear-gradient(#d2bfa2b8, #8e6a47e6); }
   #app .field-mission-view .garden-field .field-plant-space { flex: none; display: grid; place-items: center; min-width: 60%; min-height: 110px; margin: auto 0; font-size: 20px; }
   #app .field-mission-view .garden-cloud-btn { min-height: 84px; width: min(100%, 520px); font-size: 26px; }
   #app .field-mission-view .garden-cloud-art { width: 92px; height: 54px; }
@@ -1373,11 +1375,12 @@ body dialog .dialog-actions:has([data-action="challenge-start"]) > .btn { flex: 
 #app .cloud-at.at-opening { left: 50%; top: 0; transform: translateX(-50%); }
 #app .cloud-at .review-cloud { width: 112px; height: 62px; }
 #app .cloud-at.at-cloth { left: 50%; top: 30%; transform: translateX(-50%); }
-#app .cloud-rain { position: absolute; left: 18%; right: 18%; top: 52px; height: 76px; background: repeating-linear-gradient(100deg, transparent 0 9px, #5fa8d0b3 9px 11px); background-size: 200% 200%; animation: cloud-rain .5s linear infinite; pointer-events: none; }
-@keyframes cloud-rain { to { background-position: -20px 40px; } }
+#app .cloud-rain { position: absolute; left: 18%; right: 18%; top: 52px; height: 76px; background: url('/assets/generated/bag-rain-streaks.webp') 0 0 / 95px 90px repeat; animation: cloud-rain .5s linear infinite; pointer-events: none; }
+@keyframes cloud-rain { to { background-position: -4px 90px; } }
 #app .cloud-note { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 60px; }
 #app .cloud-note img { width: 56px; height: 56px; object-fit: contain; }
 #app .cloud-note b { padding: 4px 10px; border-radius: 10px; background: var(--text-plate); font-size: 18px; color: #59452d; }
 #app .cloud-bag.dry .cloud-note b { color: #245339; background: #e5efd6; }
 #app .cloud-note .cloud-wait { color: #5f6e52; }
+#app .cloud-note-lines { display: grid; gap: 4px; }
 @media (prefers-reduced-motion: reduce) { #app .cloud-rain { animation: none; } }

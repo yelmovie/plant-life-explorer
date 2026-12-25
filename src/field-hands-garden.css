@@ -51,8 +51,8 @@
 @keyframes garden-drain { 0% { height: 8%; opacity: .8; transform: none; } 100% { height: 2%; opacity: 0; transform: translateX(40%); } }
 #app .zone-pond.rained .zone-water { height: 34%; }
 #app .zone-meadow.rained .zone-ground img { filter: brightness(.85) saturate(1.2); }
-#app .garden-field.storm .field-garden-zone::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: repeating-linear-gradient(100deg, transparent 0 12px, #5fa8d088 12px 14px, transparent 14px 26px); animation: garden-rain .35s linear infinite; }
-@keyframes garden-rain { from { background-position: 0 0; } to { background-position: -6px 30px; } }
+#app .garden-field.storm .field-garden-zone::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: url('/assets/generated/bag-rain-streaks.webp') 0 0 / 190px 180px repeat; opacity: .8; animation: garden-rain .5s linear infinite; }
+@keyframes garden-rain { from { background-position: 0 0; } to { background-position: -8px 180px; } }
 
 /* Planting: the plant drops into the soil with a puff. After the last rain the plants stand a little taller. */
 #app .field-garden-zone.just-planted > img { animation: garden-plant-in .6s cubic-bezier(.2,1.4,.4,1) both; transform-origin: 50% 100%; }
@@ -63,6 +63,12 @@
 
 @media (max-width: 1100px) { #app .garden-cloud-btn { min-height: 60px; font-size: 18px; } #app .garden-card { font-size: 18px; padding-right: 12px; } }
 @media (prefers-reduced-motion: reduce) {
- #app .garden-cloud-art, #app .field-garden-zone :is(.zone-water, .zone-ground), #app .field-garden-zone.just-planted > img, #app .field-garden-zone.missed, #app .garden-field.storm .field-garden-zone::after { animation: none !important; }
+ #app .garden-cloud-art, #app .bed-trace, #app .field-garden-zone :is(.zone-water, .zone-ground), #app .field-garden-zone.just-planted > img, #app .field-garden-zone.missed, #app .garden-field.storm .field-garden-zone::after { animation: none !important; }
  #app .garden-field.rainbow::before { display: none; }
 }
+
+/* 비가 내리는 동안에는 그림표·말풍선·땅 안내를 숨기고, 그친 뒤에 보인다. */
+#app .rain-wait, #app .garden-field.storm .field-zone-name { visibility: hidden; }
+#app .zone-ground .zone-bed-picture { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 72%; object-fit: contain; object-position: 50% 100%; opacity: 1; }
+#app .field-garden-zone.dried .bed-trace { animation: bed-trace-in 1.5s ease-in both; }
+@keyframes bed-trace-in { from { opacity: 0; } to { opacity: 1; } }

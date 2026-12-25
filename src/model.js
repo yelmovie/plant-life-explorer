@@ -182,6 +182,8 @@ export function gardenReviewReady(s){
 export const CLOUD_BAGS={lotus:{surface:'lotus',cover:'open',name:'연잎 겉면만'},cover:{surface:'plain',cover:'flap',name:'덮개만'},both:{surface:'lotus',cover:'flap',name:'두 부품 모두'}};
 export const cloudWet=(bag,spot)=>bag==='lotus'?spot==='opening':bag==='cover'?spot==='cloth':false;
 export const cloudFound=c=>!!(c?.seen?.['lotus:opening']&&c.seen['cover:cloth']);
+// The both-parts bag is tried at the opening and on the cloth; only then the review ends.
+export const cloudBothDone=c=>!!(c?.seen?.['both:opening']&&c.seen['both:cloth']);
 export const BAG_REVIEW_ANSWERS={
  surface:'겉면만 있으면 입구로도 비가 안 들어와.',
  cover:'덮개만 있으면 천에도 비가 안 스며들어.',

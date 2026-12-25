@@ -80,6 +80,8 @@ export const ASSETS = Object.freeze({
   garden_tag_pool: ['고인 빗물 그림표', '비가 온 뒤 움푹한 흙에 빗물이 고여 있는 그림'],
   garden_tag_soak: ['스며든 빗물 그림표', '비가 온 뒤 빗방울이 흙 속으로 스며드는 그림'],
   garden_tag_runoff: ['흘러간 빗물 그림표', '비가 온 뒤 빗물이 비탈을 따라 흘러가는 그림'],
+  garden_bed_slope: ['높고 비탈진 땅', '비 오기 전 마른 모래흙 비탈'],
+  garden_bed_slope_runoff: ['빗물이 흘러간 비탈', '비가 온 뒤 빗물이 흘러내려 간 자국이 남은 비탈'],
   heft_palm: ['손바닥', '모형을 올려 무게를 느끼려고 위로 편 손바닥'],
   cherry_bud_spring: ['초봄의 벚나무', '겨울을 지난 가지에 새눈이 부풀어 오른 벚나무와 땅속 뿌리'],
   sowthistle_bud_spring: ['초봄의 씀바귀', '살아 있던 뿌리 위로, 땅 위에 새싹이 돋은 씀바귀'],

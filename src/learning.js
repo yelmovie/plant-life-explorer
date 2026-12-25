@@ -1,7 +1,7 @@
 import {createChoiceLock} from './choice-lock.js';
 import {canIssueGardenCertificate} from './certificate.js';
 import {coreResponse} from './response-tracking.js';
-import {CLOUD_BAGS,cloudWet,cloudFound,PLANTS,HABITAT_PLANTS,HABITATS,HABITAT_COMPARE_PLANT,PAGES,SEASONS,pageReady,fieldSeasonReview,fieldBagReview,SEASON_REVIEW,seasonReviewPlant,seasonReviewDone,seasonReviewAttempt,singleFieldRecord,gardenReviewReady,gardenReviewPlant,BAG_REVIEW_ANSWERS,gardenSnapshot,gardenPlants,missionDone,gardenPlaced,gardenValid,comparisonPair,canFinish,presetTerrain,LEAF_PARTNER,addMiss,awardStamp,terrainReady,TERRAIN_MIN,misplacedPlants,misfitNote,LEAF_SORT_RULES,placedLeafGroup,leafSortDone,activeLeafRule,canPickLeafPartner,leafSortAttempt} from './model.js';
+import {CLOUD_BAGS,cloudWet,cloudFound,cloudBothDone,PLANTS,HABITAT_PLANTS,HABITATS,HABITAT_COMPARE_PLANT,PAGES,SEASONS,pageReady,fieldSeasonReview,fieldBagReview,SEASON_REVIEW,seasonReviewPlant,seasonReviewDone,seasonReviewAttempt,singleFieldRecord,gardenReviewReady,gardenReviewPlant,BAG_REVIEW_ANSWERS,gardenSnapshot,gardenPlants,missionDone,gardenPlaced,gardenValid,comparisonPair,canFinish,presetTerrain,LEAF_PARTNER,addMiss,awardStamp,terrainReady,TERRAIN_MIN,misplacedPlants,misfitNote,LEAF_SORT_RULES,placedLeafGroup,leafSortDone,activeLeafRule,canPickLeafPartner,leafSortAttempt} from './model.js';
 import {leafArt,seasonArt,icon} from './art.js';
 import {assetImage} from './asset-catalog.js';
 
@@ -239,7 +239,8 @@ export function learningAction(s,u,a,id){
 // After render: dim the locked choices and make the lit place pressable. No lit place found means no lock, so it never strands.
 export function markChoiceLock(main,lock){
  const t=lock&&main?.querySelector(lock.look);if(!t)return;
- for(const a of lock.pick)main.querySelectorAll(`[data-action="${a}"]`).forEach(b=>{b.setAttribute('aria-disabled','true');b.dataset.reason=LOCK_NOTE;b.classList.add('choice-dim');});
+ // The lit place may itself be a choice (the card picked wrongly): it stays bright and pressable.
+ for(const a of lock.pick)main.querySelectorAll(`[data-action="${a}"]`).forEach(b=>{if(b===t)return;b.setAttribute('aria-disabled','true');b.dataset.reason=LOCK_NOTE;b.classList.add('choice-dim');});
  t.classList.add('look-here');if(lock.lookAction!=='look-again')return;
  t.dataset.action='look-again';t.removeAttribute('aria-disabled');
  if(t.tagName!=='BUTTON'){t.setAttribute('role','button');t.tabIndex=0;t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click();}});}
@@ -250,7 +251,8 @@ function learningActionRun(s,u,a,id){
   const [bag,spot]=String(id).split(':'),c=u.bagCloud??={seen:{},last:{}};
   if(s.page!==9||!fieldBagReview(s)||s.bagReviewAnswer||!CLOUD_BAGS[bag]||!['opening','cloth'].includes(spot)||bag==='both'&&!cloudFound(c))return '';
   const wet=cloudWet(bag,spot),was=cloudFound(c);c.at=`${bag}:${spot}`;c.seen[c.at]=true;c.last[bag]={spot,wet};
-  if(bag==='both')return learningActionRun(s,u,'bag-review-answer','both');
+  if(bag==='both'&&cloudBothDone(c))return learningActionRun(s,u,'bag-review-answer','both');
+  if(bag==='both'){u.activityFeedback='공책이 뽀송해. '+(spot==='opening'?'천':'입구')+' 위에도 비를 내려 봐.';return u.activityFeedback;}
   u.activityFeedback=wet?'공책이 젖었어.':'공책이 뽀송해.';
   if(!was&&cloudFound(c))u.activityFeedback+=' 두 가방의 약한 곳을 다 찾았어.';
   return u.activityFeedback;
@@ -305,7 +307,7 @@ function learningActionCore(s,u,a,id){
     }
     case 'bag-review-answer':
       // Only the cloud play answers this: rain on the both-parts bag after both weak spots were found.
-      if(s.page!==9||!fieldBagReview(s)||s.bagReviewAnswer||id!=='both'||!cloudFound(u.bagCloud)||!u.bagCloud.last.both)return '';
+      if(s.page!==9||!fieldBagReview(s)||s.bagReviewAnswer||id!=='both'||!cloudFound(u.bagCloud)||!cloudBothDone(u.bagCloud))return '';
       s.bagReviewAnswer=id;u.activityFeedback='';return '';
     case 'leaf-zoom':
       if(s.page!==0||!['large','normal'].includes(id))return '';
