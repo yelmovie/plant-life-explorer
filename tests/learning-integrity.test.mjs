@@ -8,7 +8,7 @@ import {fieldBagPair,fieldBagTrial} from '../src/field-missions-state.js';
 import {carryFieldEvidence} from '../src/field-bridge.js';
 import {notebookEntry} from '../src/research-notebook.js';
 import {bagArt} from '../src/art.js';
-import {learningAction} from '../src/learning.js';
+import {learningAction,renderActivity} from '../src/learning.js';
 import {createSaveStore,LAST_GOOD_KEY,RECOVERY_KEY} from '../src/safe-storage.js';
 import {STORAGE_KEY,LEGACY_STORAGE_KEY} from '../src/model.js';
 
@@ -146,6 +146,8 @@ test('잎 현장을 마친 새 학생은 크게 보기 쪽 없이 분류 쪽에�
   s.page=0;fieldMissionAction(s,u,'field-stage','1');for(const [id,g] of [['maple','yes'],['pine','no'],['camellia','yes']])fieldMissionAction(s,u,'field-place',`leaf:${id}|sort:edge:${g}`);return s;};
  const s=ready();
  assert.equal(fieldRecordPage(s,0),1,'잎 크게 보기 쪽을 건너뛴다');
+ s.page=1;s.screen='activity';const top=renderActivity(s,{activityMode:'explore'},()=>'').match(/<header class="activity-pill"[\s\S]*?<\/header>/)[0];
+ assert.match(top,/은행잎의 새 짝 찾기/);assert.doesNotMatch(top,/공책/,'잎 쪽 제목은 가방 제목으로 바뀌지 않는다');
  s.page=1;const u={};learningAction(s,u,'leaf-pick','cherry');assert.equal(s.leafComparisonSeen,true,'고른 카드가 크게 보이면 확대해 본 것이다');
  learningAction(s,u,'leaf-pick','cherry');
  sortLeaves(s,u,'edge');sortLeaves(s,u,'narrow');assert.equal(pageReady(s,1),false);learningAction(s,u,'leaf-partner','cherry');assert.equal(pageReady(s,1),true);

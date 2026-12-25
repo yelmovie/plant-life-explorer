@@ -1366,7 +1366,8 @@ body dialog .dialog-actions:has([data-action="challenge-start"]) > .btn { flex: 
 #app .cloud-spot.spot-cloth { left: 50%; top: 58%; transform: translateX(-50%); }
 #app .cloud-spot.tried { border-style: solid; }
 #app .cloud-spot.drop-ready, #app .cloud-spot.is-raining { background: #e4f0cf; border-style: solid; }
-#app .cloud-at { position: absolute; z-index: 4; pointer-events: none; }
+/* 머문 구름은 자리 단추 아래(z 2 < 3): 좁은 화면에서 겹쳐도 「입구 위」「천 위」는 늘 눌린다. */
+#app .cloud-at { position: absolute; z-index: 2; pointer-events: none; }
 #app .cloud-at .review-cloud { pointer-events: auto; }
 #app .cloud-at.at-opening { left: 50%; top: 0; transform: translateX(-50%); }
 #app .cloud-at .review-cloud { width: 112px; height: 62px; }

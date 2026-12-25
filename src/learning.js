@@ -137,7 +137,7 @@ export function renderActivity(s,u,grid){
  const views=[()=>leaves(u),()=>classify(s,u),()=>seasons(s,u),()=>fieldSeasonReview(s)?fieldSeasonCompare(s,u):seasonsCompare(s),()=>experiment(s,u),()=>habitats(s,u),()=>garden(s,u,grid,false),()=>s.gardenFromField?fieldGardenReview(s,u):garden(s,u,grid,true),()=>renderDesign(s,u),()=>renderTests(s,u)];
  const fieldScene=field?renderFieldMission(s,u,p):'';
  const scene=field?`<div class="learning-layout field-layout"><section class="learning-scene">${fieldScene}</section>${fieldNextButton(s,u,p)}</div>`:views[p]();
- const help=field?plan.goal:nextHint(s,p),title=single?(p===3?'겨울을 지나 봄으로':p===7?'정원 한 자리 살펴보기':'두 부품이 공책을 지킨 까닭'):PAGES[p][0];
+ const help=field?plan.goal:nextHint(s,p),title=single?(p===1?PAGES[1][0]:p===3?'겨울을 지나 봄으로':p===7?'정원 한 자리 살펴보기':'두 부품이 공책을 지킨 까닭'):PAGES[p][0];
  // In the field Leafy says what is left and where to tap, once the current step is finished.
  const todo=field?fieldTodo(s,u,p):null,guide=activityGuide(s,u);
  // Button names in Leafy's lines match the buttons on screen (fieldNextButton, footer primary).

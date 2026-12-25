@@ -51,6 +51,8 @@ try{
   await showing('cherry');
   assert.equal(await page.locator('[data-action="complete"]').count(),0);
   await action(page,'season-review-answer','leaf');assert.match(await page.locator('.guide-bubble').innerText(),/잎이 떨어진 뒤/);
+  // 12-25: a wrong reason dims the choices and lights the winter picture; pressing it opens them again.
+  assert.equal(await page.locator('[data-action="season-review-answer"].choice-dim').count()>0,true);await action(page,'look-again');
   await action(page,'season-review-answer','bud');
   await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key))?.seasonReviewCherry===true,STORAGE_KEY);
   assert.match(await review.locator('.field-review-result').innerText(),/겨울눈/);
