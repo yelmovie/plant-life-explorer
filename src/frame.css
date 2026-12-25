@@ -1194,7 +1194,8 @@ body .note-quiz > summary small { margin-left: 4px; padding: 2px 7px; border-rad
   #app .field-mission-view .axis-x .swipe-deck { min-height: 0; display: grid; place-items: center; }
   #app .field-mission-view .swipe-sort.axis-x.has-results { min-height: calc(var(--stage-h) * .8); grid-template-rows: minmax(0, 1fr) auto; }
   #app .field-mission-view .axis-x .swipe-card { top: 50%; width: clamp(220px, calc(var(--stage-h) * .5), 340px); margin: calc(var(--stage-h) * -.3) 0 0 calc(clamp(220px, calc(var(--stage-h) * .5), 340px) / -2); }
-  #app .field-mission-view .axis-x .swipe-card .field-leaf-picture { width: 80%; height: calc(var(--stage-h) * .34); }
+  /* 큰 그림만: 카드 속 동그란 확대 그림(.card-zoom)까지 덮어쓰면 확대 그림이 빈다. */
+  #app .field-mission-view .axis-x .swipe-card > .field-leaf-picture { width: 80%; height: calc(var(--stage-h) * .34); }
   #app .field-mission-view .axis-x .swipe-count { align-self: end; }
   /* 2-2·2-3 시간 다이얼: 다이얼과 화면을 함께 키운다(각도로만 계산하므로 zoom에 안전). */
   #app .field-mission-view .field-mission .time-bench { grid-template-columns: auto minmax(0, 1fr); gap: 22px; padding: 0; }

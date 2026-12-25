@@ -138,6 +138,17 @@ test('정원은 비를 본 뒤 그림표를 붙여 땅을 만들고 맞는 땅�
  drop('environment:grass','environment:meadow');assert.equal(fieldMissionReady(s,3),true);act('field-garden-ground');assert.equal(fieldMissionReady(s,3),true);
  act('field-place-environment','water:meadow');assert.equal(fieldMissionReady(s,3),true,'맞지 않는 그림표는 붙지 않아 시험 결과가 그대로다');
 });
+test('10월 판에 틀리게 붙인 땅 그림표와 틀린 자리 식물은 비워서 다시 붙여 끝낼 수 있다',()=>{
+ // 10월 21~27일 판은 틀린 그림표(땅)와 틀린 자리(식물)도 저장했다.
+ const wrongEnv=normalizeFieldEvidence({garden:{environments:{pond:'grass',meadow:'grass',ridge:'water'}}}).garden;
+ assert.deepEqual(wrongEnv.environments,{meadow:'grass'},'맞는 땅만 남는다');
+ const wrongPlant=normalizeFieldEvidence({garden:{environments:{pond:'water',meadow:'grass',ridge:'dry'},plants:{hyacinth:'pond',cherry:'ridge',aloe:'meadow'}}}).garden;
+ assert.deepEqual(wrongPlant.plants,{hyacinth:'pond'},'맞는 자리 식물만 남는다');
+ const {s,act}=setup(6);s.fieldEvidence.garden={environments:{pond:'grass',ridge:'water'},plants:{cherry:'ridge',aloe:'meadow'},testedKey:''};
+ act('field-garden-ground');for(const [env,z] of [['water','pond'],['grass','meadow'],['dry','ridge']])act('field-place-environment',`${env}:${z}`);
+ for(const [plant,z] of [['hyacinth','pond'],['cherry','meadow'],['aloe','ridge']])act('field-place-plant',`${plant}:${z}`);
+ act('field-garden-rain');assert.equal(fieldMissionReady(s,3),true,'옛 저장도 끝까지 간다');
+});
 test('가방 현장은 보통·연잎만·덮개만·둘 다 비 시험으로 끝난다',()=>{
  const {s,act}=setup(8),bag=()=>s.fieldEvidence.bag;act('field-bag-test');assert.equal(bag().tests.length,0,'예상 전에는 비를 내리지 않는다');
  act('field-bag-predict','surface');act('field-bag-test');act('field-bag-test');assert.equal(bag().tests.length,1);assert.deepEqual(fieldSteps(s.fieldEvidence,4),[true,false]);

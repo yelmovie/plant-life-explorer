@@ -64,7 +64,8 @@ export function normalizeFieldEvidence(value){
   seasons:{predictions:map(s.predictions,['tree','herb'],['roots','none']),clues:map(s.clues,['tree','herb'],['branches','rootbud','color']),links:map(s.links,['tree','herb'],['trunk','root','leaf']),tree:Array.from({length:3},(_,i)=>FIELD_ORDER.includes(s.tree?.[i])?s.tree[i]:''),herb:Array.from({length:3},(_,i)=>FIELD_ORDER.includes(s.herb?.[i])?s.herb[i]:'')},
   // A model's resting place is seen the moment it goes in the tank, so the observation is recorded with the test.
   float:{predictions:map(f.predictions,['air','solid'],['float','sink']),tested:unique(f.tested,['air','solid']),observed:Object.fromEntries(unique(f.tested,['air','solid']).map(m=>[m,FLOAT_RESULT[m]])),reason:f.reason==='air'?'air':''},
-  garden:{environments:map(g.environments,FIELD_ZONES,['water','grass','dry']),plants:map(g.plants,Object.keys(FIELD_PLANTS),FIELD_ZONES),testedKey:typeof g.testedKey==='string'?g.testedKey.slice(0,160):''},
+  // October saves kept wrong ground tags and plant spots; play now only sticks right ones, so wrong ones are emptied to be placed again.
+  garden:{environments:Object.fromEntries(FIELD_ZONES.filter(z=>obj(g.environments)[z]===FIELD_ENV[z]).map(z=>[z,FIELD_ENV[z]])),plants:Object.fromEntries(Object.keys(FIELD_PLANTS).filter(p=>FIELD_ENV[obj(g.plants)[p]]===FIELD_PLANTS[p]).map(p=>[p,g.plants[p]])),testedKey:typeof g.testedKey==='string'?g.testedKey.slice(0,160):''},
   bag:{prediction:['surface','cover'].includes(b.prediction)?b.prediction:'',comparisons:comparisonRecords(b),design:designOK(b.design)?copy(b.design):{surface:'plain',cover:'open'},assembled:unique(b.assembled,BAG_PARTS),tests:(Array.isArray(b.tests)?b.tests:[]).filter(designOK).slice(-16).map(fieldBagTrial),compared:BAG_PARTS.includes(c.part)?{before:bagKey(c.before),after:bagKey(c.after),part:c.part}:{before:'',after:'',part:''},delivered:bagKey(b.delivered)},
  };
 }
