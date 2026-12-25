@@ -80,7 +80,7 @@ try{
  for(const p of ['maple','pine','camellia']){await page.locator(`[data-swipe-top][data-swipe-card="${p}"]`).waitFor();const bin=page.locator(`[data-swipe-bin="${p==='pine'?'no':'yes'}"]`);
   if(p==='pine'){await bin.tap();await bin.tap();}else await bin.tap();await field(`e.leaves.edge.${p}==='${p==='pine'?'no':'yes'}'`);}
  check((await saved()).fieldEvidence.leaves.edge.camellia==='yes','1장: a fast double tap throws one card only');
- await explore();await act('leaf-zoom','large');await act('complete');
+ await explore();
  for(const [rule,groups] of [['edge',[['cherry','yes'],['ginkgo','no'],['grass','no']]],['narrow',[['cherry','no'],['ginkgo','no'],['grass','yes']]]]){
   if(rule==='narrow')await act('leaf-rule','narrow');
   for(const [plant,group] of groups){await act('leaf-pick',plant);await act('leaf-drop',`${rule}:${group}`);}

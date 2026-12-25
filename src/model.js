@@ -117,6 +117,8 @@ export const seasonReviewDone=(s,plant)=>s.seasonCompareAnswer==='parts'||(plant
 export function seasonReviewPlant(s,u){
  return seasonReviewDone(s,'cherry')?(u.seasonReviewPlant||'sowthistle'):'cherry';
 }
+// 12-25: after the leaf field mission, the separate one-press zoom page is skipped; picking a sort card enlarges it instead.
+export const fieldLeafReview=s=>(!s.completed[0]||s.completed[1])&&fieldMissionReady(s,0);
 export const fieldSeasonReview=s=>(!s.completed[3]||s.seasonCompareAnswer==='parts')&&fieldMissionReady(s,1);
 export function seasonReviewAttempt(s,u,id){
  if(s.page!==3||!fieldSeasonReview(s))return null;
@@ -136,10 +138,12 @@ export function placedLeafGroup(s,rule,plant){
 }
 export const leafSortDone=(s,rule)=>PLANTS.every(plant=>placedLeafGroup(s,rule,plant));
 export const activeLeafRule=s=>s.rule==='narrow'&&leafSortDone(s,'edge')?'narrow':'edge';
-export const canPickLeafPartner=s=>s.page===1&&pageReady(s,0)&&!s.completed[1]&&!s.leafPartner&&leafSortDone(s,'edge')&&leafSortDone(s,'narrow');
+// The sort page is open once the zoom page is done, or right after the leaf field mission (no zoom page then).
+const leafSortOpen=s=>pageReady(s,0)||fieldLeafReview(s);
+export const canPickLeafPartner=s=>s.page===1&&leafSortOpen(s)&&!s.completed[1]&&!s.leafPartner&&leafSortDone(s,'edge')&&leafSortDone(s,'narrow');
 export function leafSortAttempt(s,id){
   const [rule,plantId,group,extra]=String(id).split(':');
-  if(s.page!==1||!pageReady(s,0)||rule!==activeLeafRule(s)||!['yes','no'].includes(group)||extra!==undefined)return null;
+  if(s.page!==1||!leafSortOpen(s)||rule!==activeLeafRule(s)||!['yes','no'].includes(group)||extra!==undefined)return null;
   const plant=PLANTS.find(p=>p.id===plantId);
   if(!plant||placedLeafGroup(s,rule,plant))return null;
   return {rule,plant,group,correct:leafGroup(plant,rule)===group};
@@ -186,11 +190,12 @@ export function fieldBagReview(s){
  return trials.every(Boolean)?{prediction:b.prediction,trials}:null;
 }
 export function fieldRecordPage(s,p){
+ if((p===0||p===1)&&fieldLeafReview(s))return 1;
  if((p===2||p===3)&&fieldSeasonReview(s))return 3;
  if((p===8||p===9)&&fieldBagReview(s))return 9;
  return p;
 }
-export const singleFieldRecord=(s,p)=>p===3&&fieldSeasonReview(s)||p===7&&s.gardenFromField||p===9&&!!fieldBagReview(s);
+export const singleFieldRecord=(s,p)=>p===1&&fieldLeafReview(s)||p===3&&fieldSeasonReview(s)||p===7&&s.gardenFromField||p===9&&!!fieldBagReview(s);
 export function currentTrial(s){const key=designKey(s.design);return s.activeTestKey===key?s.tests.findLast(t=>t.key===key):s.tests.at(-1)?.key===key?s.tests.at(-1):null;}
 export function comparisonPair(s){
   const last=currentTrial(s);if(!last)return null;
@@ -217,7 +222,7 @@ export function pageReady(s,p){
   const mission=Math.floor(p/2);if(p%2&&!s.completed[p]&&s.journeyRequired?.[mission]&&!fieldMissionReady(s,mission))return false;
   switch(p){
     case 0:return s.completed[0]||s.leafComparisonSeen||PLANTS.every(x=>s.leafEvidence[x.id]?.shape&&s.leafEvidence[x.id]?.edge);
-    case 1:return s.completed[1]||(pageReady(s,0)&&s.leafPartner===LEAF_PARTNER);
+    case 1:return s.completed[1]||(leafSortOpen(s)&&s.leafPartner===LEAF_PARTNER);
     case 2:return ['cherry','sowthistle'].every(plant=>[0,3].every(n=>s.seasonalRecords.includes(`${plant}:${n}`)&&s.seasonPhotos[`${plant}:${n}`]));
     case 3:return fieldSeasonReview(s)?s.seasonCompareAnswer==='parts':pageReady(s,2)&&['cherry','sowthistle'].every(plant=>s.seasonExplained.includes(plant)&&[0,3].every(n=>s.seasonalRecords.includes(`${plant}:${n}`)));
     case 4:return s.experiment.step>=4&&s.experimentAnswer==='air';

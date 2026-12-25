@@ -139,3 +139,16 @@ test('현장 정원의 식물과 까닭을 잇고 원래 자리를 그대로 기
  const own=freshState();complete(own);own.terrain[0]='dry';carryFieldEvidence(own,3);assert.equal(own.terrain[0],'dry','학생이 만든 땅은 그대로 둔다');assert.deepEqual(own.garden,{});
 
 });
+
+test('잎 현장을 마친 새 학생은 크게 보기 쪽 없이 분류 쪽에서 두 쪽 기록을 함께 채우고, 옛 기록은 그대로다',()=>{
+ const ready=()=>{const s=freshState();s.journeyRequired[0]=true;const u={};lookAtLeaves((a,id)=>fieldMissionAction(s,u,a,id));
+  s.page=0;fieldMissionAction(s,u,'field-stage','1');for(const [id,g] of [['maple','yes'],['pine','no'],['camellia','yes']])fieldMissionAction(s,u,'field-place',`leaf:${id}|sort:edge:${g}`);return s;};
+ const s=ready();
+ assert.equal(fieldRecordPage(s,0),1,'잎 크게 보기 쪽을 건너뛴다');
+ s.page=1;const u={};learningAction(s,u,'leaf-pick','cherry');assert.equal(s.leafComparisonSeen,true,'고른 카드가 크게 보이면 확대해 본 것이다');
+ learningAction(s,u,'leaf-pick','cherry');
+ sortLeaves(s,u,'edge');sortLeaves(s,u,'narrow');assert.equal(pageReady(s,1),false);learningAction(s,u,'leaf-partner','cherry');assert.equal(pageReady(s,1),true);
+ const fresh=ready();fresh.page=1;const v={};sortLeaves(fresh,v,'edge');sortLeaves(fresh,v,'narrow');learningAction(fresh,v,'leaf-partner','cherry');
+ assert.equal(pageReady(fresh,1),true,'카드를 끌어 놓기만 해도 분류 쪽을 마칠 수 있다');
+ const old=ready();old.completed[0]=true;assert.equal(fieldRecordPage(old,0),0,'크게 보기 쪽만 마친 옛 기록은 예전 순서대로 간다');assert.equal(fieldRecordPage(old,1),1);
+});

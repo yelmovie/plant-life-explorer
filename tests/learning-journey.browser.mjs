@@ -81,12 +81,12 @@ try{
  await stroke(line(await center(page.locator('[data-swipe-top]')),await center(page.locator('[data-swipe-bin="no"]')),8));
  await evidence(`JSON.parse(localStorage['green-garden-mvp-v2']).fieldEvidence.leaves.edge.maple==='no'`);await hint();
  for(const p of ['maple','pine','camellia']){await page.locator('[data-swipe-top][data-swipe-card="'+p+'"]').waitFor();await page.locator('[data-swipe-bin="'+(p==='pine'?'no':'yes')+'"]').tap();await evidence(`JSON.parse(localStorage['green-garden-mvp-v2']).fieldEvidence.leaves.edge.${p}==='${p==='pine'?'no':'yes'}'`);}
- await explore();assert.equal((await saved()).page,0);
- const leafWidth=()=>page.locator('.leaf-specimen-picture img').first().evaluate(el=>el.getBoundingClientRect().width);
- const overview=await leafWidth();
- await a('leaf-zoom','large');assert.ok(await leafWidth()>overview*1.25,'zoom visibly enlarges leaf artwork');
- await a('leaf-zoom','normal');assert.ok(Math.abs(await leafWidth()-overview)<1,'overview restores leaf artwork');
- await completePage();await page.locator('main.activity-1').waitFor();await evidence("JSON.parse(localStorage['green-garden-mvp-v2']).page===1");
+ // After the field the separate zoom page is skipped: a picked sort card is shown enlarged instead (12-25).
+ await explore();await page.locator('main.activity-1').waitFor();assert.equal((await saved()).page,1);
+ const cardWidth=()=>page.locator('[data-action="leaf-pick"][data-id="cherry"]').evaluate(el=>el.getBoundingClientRect().width);
+ const overview=await cardWidth();
+ await a('leaf-pick','cherry');await page.waitForTimeout(300);assert.ok(await cardWidth()>overview*1.1,'a picked card is shown enlarged');
+ await a('leaf-pick','cherry');await page.waitForTimeout(300);assert.ok(Math.abs(await cardWidth()-overview)<1,'putting it back restores the card');
  const sortLeaf=async(rule,leaf,group)=>{await a('leaf-pick',leaf);await a('leaf-drop',`${rule}:${group}`);};
  assert.equal(await page.locator('[data-leaf-rule="narrow"]').count(),0);
  for(const [leaf,group] of [['cherry','yes'],['ginkgo','no'],['grass','no']])await sortLeaf('edge',leaf,group);
