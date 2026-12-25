@@ -65,7 +65,7 @@ function renderFieldBagReview(s,u,review){
  const done=s.bagReviewAnswer==='both',c=u.bagCloud||{seen:{},last:{}},found=done||cloudFound(c);
  const cloud=`<span class="review-cloud" data-drag="cloud" aria-hidden="true"></span>`;
  // Once both weak spots are found, the two one-part bags keep showing the spot that wet the notebook.
- const card=bag=>{const b=CLOUD_BAGS[bag],last=found&&bag!=='both'?{spot:bag==='lotus'?'opening':'cloth',wet:true}:c.last?.[bag],here=c.at?.startsWith(bag+':')?c.at.split(':')[1]:'';
+ const card=bag=>{const b=CLOUD_BAGS[bag],last=found&&bag!=='both'?{spot:bag==='lotus'?'opening':'cloth',wet:true}:c.last?.[bag]||(done?{spot:'opening',wet:false}:null),here=c.at?.startsWith(bag+':')?c.at.split(':')[1]:'';
   const spot=(id,label)=>`<button type="button" class="cloud-spot spot-${id} ${here===id?'is-raining':''} ${c.seen?.[bag+':'+id]?'tried':''}" data-action="bag-cloud" data-id="${bag}:${id}" data-drop="bag-spot">${label}</button>`;
   return `<article class="cloud-bag ${last?(last.wet?'wet':'dry'):''}" data-cloud-bag="${bag}"><h2>${b.name}</h2>
    <div class="cloud-bag-pic">${bagArt(b)}${done?'':spot('opening','입구 위')+spot('cloth','천 위')}${here?`<span class="cloud-at at-${here}">${cloud}<i class="cloud-rain"></i></span>`:''}</div>
