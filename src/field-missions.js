@@ -106,14 +106,17 @@ const RAINED={water:'빗물이 고여 있어',grass:'빗물이 흙에 스며들�
 const TAG={water:['garden_tag_pool','고였어'],grass:['garden_tag_soak','스며들었어'],dry:['garden_tag_runoff','흘러갔어']};
 const tagArt=env=>`${assetImage(TAG[env][0],'garden-tag-picture',true)}<span>${TAG[env][1]}</span>`;
 const gardenHint=['구름을 <b>톡</b> 눌러 비를 내려 봐. 빗물이 어디에 <b>고이고</b>, <b>스며들고</b>, <b>흘러가는지</b> 살펴봐.','식물 카드를 알맞은 땅으로 <b>끌어다 놓아</b> 봐. 카드를 톡, 땅을 톡 눌러도 돼.','구름을 <b>톡</b> 눌러 정원에 비를 내려 봐. 세 식물이 잘 자랄까?'];
+// The cards never line up with the beds (left to right), even after one is placed: the remaining ones, kept in bed order, turn by one
+// (tags back, plants forward), so filling the first bed with the first card never works and the two rows differ.
+const offOrder=(list,back)=>list.length<2?list:back?[list.at(-1),...list.slice(0,-1)]:[...list.slice(1),list[0]];
 function garden(e,u,stage){
  const g=e.garden,[grounded,,rained]=fieldSteps(e,3),missed=u.gardenMiss,done=stage===0?grounded:rained;u.gardenMiss='';
  // Stage 0 after a rain: the beds keep how the water behaved and take picture tags; their names show once all three are on.
  const tagging=stage===0&&!grounded&&(!!u.gardenRainN||FIELD_ZONES.some(z=>g.environments[z]));
  const cloud=stage===1?'':`<button type="button" class="garden-cloud-btn" data-action="${stage===0?'field-garden-ground':'field-garden-rain'}" ${done?'aria-disabled="true" data-reason="벌써 비를 내렸어."':''}><span class="garden-cloud-art" aria-hidden="true"></span><b>${done?'비가 내렸어':tagging?'구름 톡! 다시 비 내리기':stage===0?'구름 톡! 비 내리기':'구름 톡! 정원에 비 내리기'}</b></button>`;
  const placedEnv=new Set(Object.values(g.environments));
- const cards=stage===1?`<div class="garden-cards">${Object.entries(plantNames).filter(([id])=>!g.plants[id]).map(([id,n])=>source(`${plantArt(id)}<span>${n}</span>`,'plant:'+id,u,'garden-card')).join('')||'<p class="garden-done">세 식물을 모두 심었어!</p>'}</div>`
-  :tagging?`<div class="garden-cards garden-tags">${['water','grass','dry'].filter(env=>!placedEnv.has(env)).map(env=>source(tagArt(env),'environment:'+env,u,'garden-card garden-tag')).join('')}</div>`:'';
+ const cards=stage===1?`<div class="garden-cards">${offOrder(Object.entries(plantNames).filter(([id])=>!g.plants[id])).map(([id,n])=>source(`${plantArt(id)}<span>${n}</span>`,'plant:'+id,u,'garden-card')).join('')||'<p class="garden-done">세 식물을 모두 심었어!</p>'}</div>`
+  :tagging?`<div class="garden-cards garden-tags">${offOrder(['water','grass','dry'].filter(env=>!placedEnv.has(env)),true).map(env=>source(tagArt(env),'environment:'+env,u,'garden-card garden-tag')).join('')}</div>`:'';
  const zones=FIELD_ZONES.map(z=>{const env=g.environments[z],p=Object.keys(FIELD_PLANTS).find(p=>g.plants[p]===z),named=!!env&&grounded;
   // Each bed reads as its shape before its name (hollow, flat, slope); after a rain it keeps what the water did (pooled, soaked in, ran off), fading in during the rain.
   const wet=stage===0&&(!!u.gardenRainN||tagging),[dry,after]=BED_PICTURE[z],bed=!named?assetImage(dry,'zone-bed-picture',true)+(wet?assetImage(after,'zone-bed-picture bed-trace',true):''):'';

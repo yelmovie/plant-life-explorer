@@ -119,6 +119,26 @@ test('모형 실험은 예상, 두 실험, 관찰 결과와 공기 공간의 연
  drop('reason:air-space','reason:air');assert.equal(fieldMissionReady(s,2),true);
  assert.equal(s.fieldEvidence.float.predictions.air,'sink','틀린 예상도 관찰을 거쳐 성공할 수 있고 처음 예상은 보존된다');
 });
+test('정원의 그림표와 식물 카드는 땅과 어긋난 차례라 늘 첫 카드를 첫 빈 땅에 놓으면 하나도 맞지 않는다',()=>{
+ const {s,u,act,drop}=setup(6),g=s.fieldEvidence.garden,env={pond:'water',meadow:'grass',ridge:'dry'},home={hyacinth:'pond',cherry:'meadow',aloe:'ridge'},zones=Object.keys(env);
+ const items=kind=>[...renderFieldMission(s,u).matchAll(new RegExp(`data-field-item="${kind}:(\\w+)"`,'g'))].map(m=>m[1]);
+ const empty=key=>[...renderFieldMission(s,u).matchAll(new RegExp(`data-zone="(\\w+)" data-env="(\\w*)" data-plant="(\\w*)"`,'g'))].filter(m=>!m[key]).map(m=>m[1]);
+ act('field-garden-ground');
+ // Whatever one bed already holds, the cards left never sit in the order of the beds left.
+ for(const placed of [[],...zones.map(z=>[z])]){
+  g.environments=Object.fromEntries(placed.map(z=>[z,env[z]]));const tags=items('environment'),beds=empty(2);
+  assert.equal(tags.length,beds.length);tags.forEach((t,i)=>assert.notEqual(t,env[beds[i]],`그림표 ${placed.join()||'처음'}: ${i+1}번째`));
+ }
+ g.environments={};for(let i=0;i<6;i++){drop('environment:'+items('environment')[0],'environment:'+empty(2)[0]);assert.deepEqual(g.environments,{},'첫 그림표를 첫 빈 땅에 놓기만 하면 붙지 않는다');}
+ const tagRow=items('environment').map(t=>t);
+ g.environments={...env};act('field-stage','1');
+ for(const placed of [[],...Object.keys(home).map(p=>[p])]){
+  g.plants=Object.fromEntries(placed.map(p=>[p,home[p]]));const plants=items('plant'),beds=empty(3);
+  assert.equal(plants.length,beds.length);plants.forEach((p,i)=>assert.notEqual(home[p],beds[i],`식물 ${placed.join()||'처음'}: ${i+1}번째`));
+ }
+ g.plants={};assert.notDeepEqual(items('plant').map(p=>env[home[p]]),tagRow,'식물 카드는 그림표와도 다른 차례다');
+ for(let i=0;i<6;i++){drop('plant:'+items('plant')[0],'plant:'+empty(3)[0]);assert.deepEqual(g.plants,{},'첫 식물 카드를 첫 빈 땅에 놓기만 하면 심기지 않는다');}
+});
 test('정원은 비를 본 뒤 그림표를 붙여 땅을 만들고 맞는 땅에 심어 시험하며 같은 자리를 다시 눌러도 시험을 보존한다',()=>{
  const {s,act,drop,u}=setup(6);act('field-garden-rain');assert.equal(fieldMissionReady(s,3),false);
  drop('plant:hyacinth','plant:pond');assert.deepEqual(s.fieldEvidence.garden.plants,{},'비를 내려 땅이 생기기 전에는 심을 수 없다');
