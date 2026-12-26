@@ -97,6 +97,7 @@ addEventListener('popstate',async()=>{if(backPopSkip){backPopSkip=false;return;}
 // 재도전 목표(2026-11-21, A17): 끝낸 장의 현장 임무를 처음부터 다시 한다. 도전 중에는 원래 기록을 복사본으로 두고
 // 저장하지 않는다(교사 미리보기와 같은 방식). 끝나면 원래 기록으로 돌아가 결과(시도 수·성공)만 남긴다.
 const FIELD_PART=['leaves','seasons','float','garden','bag'];
+// A record swapped in during a challenge (기록 지우기, 복구) drops the challenge first: render() would otherwise end it and put the kept record back.
 function startChallenge(m){if(!missionDone(state,m)||studentState!==null||challenge!==null)return;dialog.close();cancelTest();const real=state,s=structuredClone(state),part=FIELD_PART[m];s.fieldEvidence={...s.fieldEvidence,[part]:normalizeFieldEvidence(null)[part]};s.learningRecords[m]={known:true,hints:0,responses:{}};s.completed[m*2]=false;s.completed[m*2+1]=false;s.journeyRequired[m]=true;challenge={m,real,locks:takeLocks()};state=s;ui.challengeGoal=CHALLENGE_GOAL;startPage(m*2);toast(`도전: ${CHALLENGE_GOAL}!`);}
 function endChallenge(finished){const {m,real,locks}=challenge,score=challengeScore(state.learningRecords[m]),leftTo=state.screen;challenge=null;state=real;takeLocks();Object.assign(ui,locks);delete ui.challengeGoal;
  if(!finished){state.screen=leftTo==='activity'?'map':leftTo;save();return;}
@@ -290,7 +291,7 @@ async function action(a,id,el){
  case 'save-export':downloadRecord(JSON.stringify(studentState??state,null,2),'초록정원-현재활동-보관.json');return;
  case 'save-original':if(saveStore.original!==null)downloadRecord(saveStore.original,'초록정원-저장원본-보관.json');return;
  case 'save-retry':await save();if(saveFailed)saveHelp();else{dialog.close();render();}return;
- case 'save-recover':{if(studentState!==null)return;const restored=await saveStore.recover();if(restored){cancelTest();state=restored;dialog.close();render();}else saveHelp();return;}
+ case 'save-recover':{if(studentState!==null)return;const restored=await saveStore.recover();if(restored){cancelTest();challenge=null;delete ui.challengeGoal;takeLocks();state=restored;dialog.close();render();}else saveHelp();return;}
  case 'save-reload':location.reload();return;
  case 'asset-view':if(ASSETS[id])modal(ASSETS[id][0],`<div class="asset-detail">${assetImage(id,'',true)}</div><p>${ASSETS[id][1]}</p><p class="microcopy">특징을 이해하기 쉽게 나타낸 관찰 그림이야.</p>`);return;
  case 'lotus-observe':modal('연잎에서 찾은 아이디어',`<div class="lotus-detail"><figure>${assetImage('lotus_leaf_whole','',true)}<figcaption>넓고 둥근 연잎</figcaption></figure><figure>${assetImage('lotus_surface_diagram','',true)}<figcaption>표면을 크게 나타낸 모형</figcaption></figure></div><p>연잎 위의 물방울은 둥글게 맺혀 굴러가. 이 특징을 가방 겉면에 적용하면 어떨까?</p><p class="inline-tip">겉면과 입구는 다른 부분이야. 비가 들어오는 입구도 함께 살펴봐.</p>`);return;
@@ -317,7 +318,7 @@ async function action(a,id,el){
  case 'large-text':state.largeText=!state.largeText;save();render();settings();return;
  case 'fullscreen':try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{toast('이 브라우저에서는 전체화면 전환을 지원하지 않아.');}return;
  case 'reset-prompt':saveStore.changed(STORAGE_KEY);if(studentState===null&&saveFailed){saveHelp();return;}modal(TEXT.resetTitle,`<p>${TEXT.resetBody}</p>`,btn(TEXT.resetCancel,'close','soft','id="reset-cancel"')+btn(TEXT.resetConfirm,'reset','danger'));$('#reset-cancel')?.focus();return;
- case 'reset':saveStore.changed(STORAGE_KEY);if(studentState===null&&saveFailed){saveHelp();return;}cancelTest();state=freshState();takeLocks();state.adminUnlocked=studentState!==null;state.screen='home';ui.mapDistance=undefined;ui.undo=[];state.reportSubmitted=[];ui.map=0;save();dialog.close();render();window.scrollTo(0,0);return;
+ case 'reset':saveStore.changed(STORAGE_KEY);if(studentState===null&&saveFailed){saveHelp();return;}cancelTest();challenge=null;delete ui.challengeGoal;state=freshState();takeLocks();state.adminUnlocked=studentState!==null;state.screen='home';ui.mapDistance=undefined;ui.undo=[];state.reportSubmitted=[];ui.map=0;save();dialog.close();render();window.scrollTo(0,0);return;
  case 'map-select':if(!openMission(state,Number(id))){explainLockedMission(Number(id));return;}mapController?.goTo(Number(id),{enter:!!el?.closest('.map-next-card')});return;
  case 'map-arrive':if(!openMission(state,Number(id))){explainLockedMission(Number(id));return;}ui.map=Number(id);missionCard();return;
  case 'map-locked-next':dialog.close();if(openMission(state,Number(id)))mapController?.goTo(Number(id),{enter:true});return;
