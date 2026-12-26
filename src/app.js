@@ -33,13 +33,16 @@ const app=document.querySelector('#app'),dialog=document.querySelector('#dialog'
 let dialogueCleanup=()=>{},dialogueFocus=null;
 installVoiceLines(dialog);
 let challenge=null;
-let state=freshState(),saveFailed=false,studentState=null,studentMapDistance,mapController,fieldCleanup,guideCleanup;
+let state=freshState(),saveFailed=false,studentState=null,studentMapDistance,studentLocks,mapController,fieldCleanup,guideCleanup;
 const saveStore=createSaveStore({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},navigator.locks,updateSaveStatus);
 state=saveStore.load();
 window.addEventListener('storage',event=>saveStore.changed(event.key));
 if(state.screen==='activity'&&!missionDone(state,Math.floor(state.page/2)))state.journeyRequired[Math.floor(state.page/2)]=true;
 if(!soundStored()&&state.soundEnabled===false)setSound(false);
 let ui={leafZoom:false,selected:'cherry',map:Math.min(4,evidenceCount(state)),brush:'water',undo:[],finalTab:0,testing:false,paused:false,bubbling:false};
+// 12-26: wrong-pick locks and their lines live only in ui, never in the save, so they belong to the record on screen.
+// 기록 지우기 drops them; the teacher preview and a 도전 set the student's aside (takeLocks) and give them back on return.
+function takeLocks(){const kept={choiceLock:ui.choiceLock,finalLock:ui.finalLock,fieldMission:ui.fieldMission,activityFeedback:ui.activityFeedback,finalFeedback:ui.finalFeedback};Object.assign(ui,{choiceLock:null,finalLock:null,fieldMission:undefined,activityFeedback:'',finalFeedback:''});return kept;}
 let spatialModule,spatialEpoch=0,lastScreen;const spatialFailureShown=new Set();
 let toastTimer,paintActive=false,paintLast=-1,testRun=0;
 const $=(s)=>document.querySelector(s);
@@ -94,8 +97,8 @@ addEventListener('popstate',async()=>{if(backPopSkip){backPopSkip=false;return;}
 // 재도전 목표(2026-11-21, A17): 끝낸 장의 현장 임무를 처음부터 다시 한다. 도전 중에는 원래 기록을 복사본으로 두고
 // 저장하지 않는다(교사 미리보기와 같은 방식). 끝나면 원래 기록으로 돌아가 결과(시도 수·성공)만 남긴다.
 const FIELD_PART=['leaves','seasons','float','garden','bag'];
-function startChallenge(m){if(!missionDone(state,m)||studentState!==null||challenge!==null)return;dialog.close();cancelTest();const real=state,s=structuredClone(state),part=FIELD_PART[m];s.fieldEvidence={...s.fieldEvidence,[part]:normalizeFieldEvidence(null)[part]};s.learningRecords[m]={known:true,hints:0,responses:{}};s.completed[m*2]=false;s.completed[m*2+1]=false;s.journeyRequired[m]=true;challenge={m,real};state=s;ui.fieldMission=undefined;ui.challengeGoal=CHALLENGE_GOAL;startPage(m*2);toast(`도전: ${CHALLENGE_GOAL}!`);}
-function endChallenge(finished){const {m,real}=challenge,score=challengeScore(state.learningRecords[m]),leftTo=state.screen;challenge=null;state=real;ui.fieldMission=undefined;delete ui.challengeGoal;
+function startChallenge(m){if(!missionDone(state,m)||studentState!==null||challenge!==null)return;dialog.close();cancelTest();const real=state,s=structuredClone(state),part=FIELD_PART[m];s.fieldEvidence={...s.fieldEvidence,[part]:normalizeFieldEvidence(null)[part]};s.learningRecords[m]={known:true,hints:0,responses:{}};s.completed[m*2]=false;s.completed[m*2+1]=false;s.journeyRequired[m]=true;challenge={m,real,locks:takeLocks()};state=s;ui.challengeGoal=CHALLENGE_GOAL;startPage(m*2);toast(`도전: ${CHALLENGE_GOAL}!`);}
+function endChallenge(finished){const {m,real,locks}=challenge,score=challengeScore(state.learningRecords[m]),leftTo=state.screen;challenge=null;state=real;takeLocks();Object.assign(ui,locks);delete ui.challengeGoal;
  if(!finished){state.screen=leftTo==='activity'?'map':leftTo;save();return;}
  const clean=score.clean,before=state.fieldChallenges[m].cleared;state.fieldChallenges=recordChallenge(state.fieldChallenges,m,clean);state.screen='map';ui.map=m;save();render();
  const r=REWARDS[m],tally=`<p class="challenge-tally">리피 힌트 <b>${score.hints}번</b> · 다시 고친 곳 <b>${score.wrong}곳</b></p>`;
@@ -302,7 +305,7 @@ async function action(a,id,el){
  case 'voice-toggle':setVoice(!isVoiceOn());playClick();render();settings();return;
  case 'intro-replay':intro(true);return;
  case 'outro-replay':showStory('outro');return;
- case 'admin-unlock':state.adminUnlocked=!state.adminUnlocked;if(state.adminUnlocked){studentState=structuredClone({...state,adminUnlocked:false});studentMapDistance=ui.mapDistance;}else if(studentState!==null){state=restoreState(JSON.stringify(studentState));studentState=null;ui.mapDistance=studentMapDistance;}save();render();if(dialog.open)settings();toast(state.adminUnlocked?'교사용 미리보기 · 학생 기록에 반영되지 않아요.':'학생의 원래 진행으로 돌아왔어요.');return;
+ case 'admin-unlock':state.adminUnlocked=!state.adminUnlocked;if(state.adminUnlocked){studentState=structuredClone({...state,adminUnlocked:false});studentMapDistance=ui.mapDistance;studentLocks=takeLocks();}else if(studentState!==null){state=restoreState(JSON.stringify(studentState));studentState=null;ui.mapDistance=studentMapDistance;takeLocks();Object.assign(ui,studentLocks);}save();render();if(dialog.open)settings();toast(state.adminUnlocked?'교사용 미리보기 · 학생 기록에 반영되지 않아요.':'학생의 원래 진행으로 돌아왔어요.');return;
  case 'offline-prep':prepareOffline();return;
  case 'admin-next':if(state.adminUnlocked)openRoute(PAGE_ROUTES[routeIndex(state)+1]);return;
  case 'map':ui.map=Math.min(4,Math.floor(state.page/2));nav('map');return;
@@ -314,7 +317,7 @@ async function action(a,id,el){
  case 'large-text':state.largeText=!state.largeText;save();render();settings();return;
  case 'fullscreen':try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{toast('이 브라우저에서는 전체화면 전환을 지원하지 않아.');}return;
  case 'reset-prompt':saveStore.changed(STORAGE_KEY);if(studentState===null&&saveFailed){saveHelp();return;}modal(TEXT.resetTitle,`<p>${TEXT.resetBody}</p>`,btn(TEXT.resetCancel,'close','soft','id="reset-cancel"')+btn(TEXT.resetConfirm,'reset','danger'));$('#reset-cancel')?.focus();return;
- case 'reset':saveStore.changed(STORAGE_KEY);if(studentState===null&&saveFailed){saveHelp();return;}cancelTest();state=freshState();state.adminUnlocked=studentState!==null;state.screen='home';ui.mapDistance=undefined;ui.undo=[];state.reportSubmitted=[];ui.map=0;save();dialog.close();render();window.scrollTo(0,0);return;
+ case 'reset':saveStore.changed(STORAGE_KEY);if(studentState===null&&saveFailed){saveHelp();return;}cancelTest();state=freshState();takeLocks();state.adminUnlocked=studentState!==null;state.screen='home';ui.mapDistance=undefined;ui.undo=[];state.reportSubmitted=[];ui.map=0;save();dialog.close();render();window.scrollTo(0,0);return;
  case 'map-select':if(!openMission(state,Number(id))){explainLockedMission(Number(id));return;}mapController?.goTo(Number(id),{enter:!!el?.closest('.map-next-card')});return;
  case 'map-arrive':if(!openMission(state,Number(id))){explainLockedMission(Number(id));return;}ui.map=Number(id);missionCard();return;
  case 'map-locked-next':dialog.close();if(openMission(state,Number(id)))mapController?.goTo(Number(id),{enter:true});return;
