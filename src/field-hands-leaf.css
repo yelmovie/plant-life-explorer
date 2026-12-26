@@ -153,6 +153,9 @@
 #app .swipe-card .card-zoom { --fig: 84px; position: absolute; right: -14px; top: -14px; border-width: 6px; pointer-events: none; }
 #app .swipe-card .card-zoom .field-leaf-picture { width: auto; height: calc(var(--fig) * 6); }
 #app .axis-y .swipe-card .card-zoom { --fig: 72px; right: -10px; top: -10px; }
+/* 12-26: the card lit after a wrong sort keeps its place in the deck; pressed, its edge circle grows. */
+#app .swipe-card.look-here { position: absolute; }
+#app .swipe-card.looked .card-zoom { --fig: 116px; transition: all .3s ease-out; }
 #app .swipe-before { margin-top: 4px; padding: 2px 8px; border-radius: 10px; background: #eef4dc; color: #4f6b3a; font: 14px/1.3 var(--font-body); }
 #app .axis-y .swipe-card { top: 0; width: 300px; margin-left: -150px; display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 8px; align-items: center; justify-items: start; text-align: left; padding: 10px 14px; }
 #app .axis-y .swipe-card .field-leaf-picture { grid-row: 1 / 4; width: 90px; height: 104px; }

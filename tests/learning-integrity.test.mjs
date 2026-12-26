@@ -15,7 +15,7 @@ import {STORAGE_KEY,LEGACY_STORAGE_KEY} from '../src/model.js';
 test('현장 오답과 본 탐구의 첫 응답이 함께 칭찬·노트에 남고 재도전은 완료를 막지 않는다',()=>{
  const s=freshState(),u={plant:'cherry',region:'shape'};
  lookAtLeaves((a,id)=>fieldMissionAction(s,u,a,id));
- fieldMissionAction(s,u,'field-sort','edge:maple:no');
+ fieldMissionAction(s,u,'field-sort','edge:maple:no');fieldMissionAction(s,u,'field-look','leaf:maple');
  fieldMissionAction(s,u,'field-sort','edge:maple:yes');
  learningAction(s,u,'leaf-zoom','large');s.page=1;sortLeaves(s,u,'edge');sortLeaves(s,u,'narrow');learningAction(s,u,'leaf-partner','cherry');
  assert.equal(s.learningRecords[0].responses['core:leaf-partner'].last,'벚나무');

@@ -184,6 +184,9 @@ export const cloudWet=(bag,spot)=>bag==='lotus'?spot==='opening':bag==='cover'?s
 export const cloudFound=c=>!!(c?.seen?.['lotus:opening']&&c.seen['cover:cloth']);
 // The both-parts bag is tried at the opening and on the cloth; only then the review ends.
 export const cloudBothDone=c=>!!(c?.seen?.['both:opening']&&c.seen['both:cloth']);
+// 12-26: once both weak spots are found, a tag for each (rain came in at the mouth / soaked the cloth) goes on its bag before the both-parts bag comes out.
+export const BAG_TAGS={opening:'입구로 들어온 비',cloth:'천에 스민 비'};
+export const cloudTagged=c=>c?.tags?.lotus==='opening'&&c.tags.cover==='cloth';
 export const BAG_REVIEW_ANSWERS={
  surface:'겉면만 있으면 입구로도 비가 안 들어와.',
  cover:'덮개만 있으면 천에도 비가 안 스며들어.',

@@ -123,7 +123,10 @@ try{
   await action(page,'bag-cloud','lotus:cloth');
   const complete=page.locator('.learning-footer [data-action="complete"]');
   assert.equal(await complete.getAttribute('aria-disabled'),'true');
-  for(const id of ['lotus:opening','cover:cloth','both:opening','both:cloth'])await action(page,'bag-cloud',id);
+  for(const id of ['lotus:opening','cover:cloth'])await action(page,'bag-cloud',id);
+  // 12-26: a tag on each bag brings out the both-parts bag.
+  for(const [t,b] of [['opening','lotus'],['cloth','cover']]){await action(page,'bag-tag-pick',t);await action(page,'bag-tag',b);}
+  for(const id of ['both:opening','both:cloth'])await action(page,'bag-cloud',id);
   await page.screenshot({path:fileURLToPath(new URL('bag-results.png',output)),animations:'disabled'});
   await complete.tap();
   await page.locator('#dialog[open] [data-action="reward-map"]').waitFor();

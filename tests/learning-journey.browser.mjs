@@ -80,6 +80,8 @@ try{
  await stage(1);assert.equal(await page.locator('[data-swipe-top]').getAttribute('data-swipe-card'),'maple');
  await stroke(line(await center(page.locator('[data-swipe-top]')),await center(page.locator('[data-swipe-bin="no"]')),8));
  await evidence(`JSON.parse(localStorage['green-garden-mvp-v2']).fieldEvidence.leaves.edge.maple==='no'`);await hint();
+ // 12-26: the baskets wait; the wrong card lights up and one tap shows its edge bigger.
+ await page.locator('[data-swipe-locked] .swipe-bin.choice-dim').first().waitFor();await page.locator('[data-swipe-top].look-here').tap();await page.locator('[data-swipe-top].looked').waitFor();
  for(const p of ['maple','pine','camellia']){await page.locator('[data-swipe-top][data-swipe-card="'+p+'"]').waitFor();await page.locator('[data-swipe-bin="'+(p==='pine'?'no':'yes')+'"]').tap();await evidence(`JSON.parse(localStorage['green-garden-mvp-v2']).fieldEvidence.leaves.edge.${p}==='${p==='pine'?'no':'yes'}'`);}
  // After the field the separate zoom page is skipped: a picked sort card is shown enlarged instead (12-25).
  await explore();await page.locator('main.activity-1').waitFor();assert.equal((await saved()).page,1);
@@ -139,6 +141,9 @@ try{
  await evidence(`(g=>g.pond==='water'&&g.meadow==='grass'&&g.ridge==='dry')(JSON.parse(localStorage['green-garden-mvp-v2']).fieldEvidence.garden.environments)`);
  // A wrong bed refuses the plant; Leafy's hint, then the right beds.
  await stage(1);await place('plant:hyacinth','plant:ridge');assert.deepEqual((await saved()).fieldEvidence.garden.plants,{});await hint();
+ // 12-26: the plant cards wait until the lit bed is looked at again (keyboard here).
+ assert.equal(await page.locator('[data-field-item^="plant:"][aria-disabled="true"]').count(),3);await page.locator('.field-mission .look-here[data-id="bed:ridge"]').focus();await page.keyboard.press('Enter');
+ await page.locator('.field-mission .look-here').waitFor({state:'detached'});
  for(const [plant,zone] of [['hyacinth','pond'],['cherry','meadow'],['aloe','ridge']])await place('plant:'+plant,'plant:'+zone);
  await stage(2);await a('field-garden-rain');await explore();assert.equal((await saved()).page,6);
  await page.locator('.garden-frame[data-spatial="garden"]').waitFor();
@@ -167,7 +172,12 @@ try{
  assert.equal(await page.locator('.cloud-bag').count(),2);assert.equal(await page.locator('[data-action="bag-review-answer"]').count(),0);
  await stroke(line(await center(page.locator('.cloud-home .review-cloud')),await center(page.locator('[data-action="bag-cloud"][data-id="lotus:opening"]')),10));
  await page.locator('.cloud-bag[data-cloud-bag="lotus"].wet').waitFor();
- await a('bag-cloud','cover:opening');await a('bag-cloud','cover:cloth');await page.locator('.cloud-bag[data-cloud-bag="both"]').waitFor();
+ await a('bag-cloud','cover:opening');await a('bag-cloud','cover:cloth');
+ // 12-26: a tag for each bag (dragged, then pressed) before the both-parts bag comes out.
+ assert.equal(await page.locator('.cloud-bag[data-cloud-bag="both"]').count(),0);await page.waitForTimeout(400);
+ await stroke(line(await center(page.locator('[data-drag="tag:opening"]')),await center(page.locator('[data-drop="bag-tag"][data-id="lotus"]')),10));
+ await page.locator('.cloud-bag[data-cloud-bag="lotus"] .bag-tag-placed').waitFor();await page.waitForTimeout(400);
+ await a('bag-tag-pick','cloth');await a('bag-tag','cover');await page.locator('.cloud-bag[data-cloud-bag="both"]').waitFor();
  // The cloud goes back home after each rain, so it can be dragged again; the both-parts bag needs both spots.
  await stroke(line(await center(page.locator('.cloud-home .review-cloud')),await center(page.locator('[data-action="bag-cloud"][data-id="both:opening"]')),10));
  assert.equal(await page.locator('.bag-review-board .field-review-result').count(),0,'한 곳만으로는 끝나지 않는다');
@@ -177,7 +187,7 @@ try{
  await a('report');await a('note-open','4');await a('note-sticker');await page.locator('.note-quiz summary').tap();await a('note-check','4:0');await a('note-check','4:1');await close();
  await a('note-open','4');assert.equal(await page.locator('[data-action="note-sticker"]').getAttribute('aria-pressed'),'true');await page.locator('.note-quiz summary').tap();assert.match(await page.locator('.note-quiz-feedback').innerText(),/맞아/);await snap('notebook-records');await close();
  const before=await saved();await page.reload();assert.deepEqual(await saved(),before);await a('note-open','4');assert.equal(await page.locator('.note-read-sticker.stuck').count(),1);await close();
- await a('start-final');await a('final-habitat','water');await a('final-habitat','dry');await a('power-core');await page.locator('[data-story-action="exit"]').tap();
+ await a('start-final');await a('final-habitat','water');await page.locator('.final-cactus-look.look-here').waitFor();await a('final-look');await a('final-habitat','dry');await a('power-core');await page.locator('[data-story-action="exit"]').tap();
  assert.equal((await saved()).finished,true);await snap('ending');
  await a('home');await a('begin');await page.locator('main.activity-9').waitFor();await a('settings');await a('settings-journal',undefined,'#dialog[open] ');await a('note-open','4');assert.equal(await page.locator('.note-read-sticker.stuck').count(),1);await close();
  report.checks.push('Fresh completion: 5 field missions, carried observations, new plant application, ending and research notebook; home/re-entry retains notebook');

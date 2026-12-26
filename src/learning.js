@@ -1,13 +1,13 @@
 import {createChoiceLock} from './choice-lock.js';
 import {canIssueGardenCertificate} from './certificate.js';
 import {coreResponse} from './response-tracking.js';
-import {CLOUD_BAGS,cloudWet,cloudFound,cloudBothDone,PLANTS,HABITAT_PLANTS,HABITATS,HABITAT_COMPARE_PLANT,PAGES,SEASONS,pageReady,fieldSeasonReview,fieldBagReview,SEASON_REVIEW,seasonReviewPlant,seasonReviewDone,seasonReviewAttempt,singleFieldRecord,gardenReviewReady,gardenReviewPlant,BAG_REVIEW_ANSWERS,gardenSnapshot,gardenPlants,missionDone,gardenPlaced,gardenValid,comparisonPair,canFinish,presetTerrain,LEAF_PARTNER,addMiss,awardStamp,terrainReady,TERRAIN_MIN,misplacedPlants,misfitNote,LEAF_SORT_RULES,placedLeafGroup,leafSortDone,activeLeafRule,canPickLeafPartner,leafSortAttempt} from './model.js';
+import {CLOUD_BAGS,cloudWet,cloudFound,cloudBothDone,BAG_TAGS,cloudTagged,PLANTS,HABITAT_PLANTS,HABITATS,HABITAT_COMPARE_PLANT,PAGES,SEASONS,pageReady,fieldSeasonReview,fieldBagReview,SEASON_REVIEW,seasonReviewPlant,seasonReviewDone,seasonReviewAttempt,singleFieldRecord,gardenReviewReady,gardenReviewPlant,BAG_REVIEW_ANSWERS,gardenSnapshot,gardenPlants,missionDone,gardenPlaced,gardenValid,comparisonPair,canFinish,presetTerrain,LEAF_PARTNER,addMiss,awardStamp,terrainReady,TERRAIN_MIN,misplacedPlants,misfitNote,LEAF_SORT_RULES,placedLeafGroup,leafSortDone,activeLeafRule,canPickLeafPartner,leafSortAttempt} from './model.js';
 import {leafArt,seasonArt,icon} from './art.js';
 import {assetImage} from './asset-catalog.js';
 
 import {seasonEvidenceReady} from './inquiry.js';
 import {renderDesign,renderTests} from './invention.js';
-import {renderFieldMission,fieldObjective,fieldFeedback,fieldTodo,fieldNextButton,fieldLockReason} from './field-missions.js';
+import {renderFieldMission,fieldObjective,fieldFeedback,fieldTodo,fieldNextButton,fieldLockReason,fieldLockOf} from './field-missions.js';
 import {fieldMissionReady} from './field-missions-state.js';
 import {EXPEDITIONS,earnedTools} from './expedition.js';
 import {renderResearchNotebook} from './research-notebook.js';
@@ -69,7 +69,7 @@ function classify(s,u){
  if(done&&rule==='narrow'){
   result=s.leafPartner===LEAF_PARTNER||s.completed[1]
    ?`<p class="leaf-sort-result" tabindex="-1">톱니로 보면 <b>강아지풀</b>과, 모양으로 보면 <b>벚나무</b>와 한 팀이야.</p>`
-   :`<div class="leaf-partner-choices"><p class="leaf-partner-question" tabindex="-1">모양 기준에서는 은행잎과 어느 잎이 한 팀일까?</p><div>${PLANTS.filter(p=>p.id!=='ginkgo').map(p=>button(p.name,'leaf-partner',p.id)).join('')}</div></div>`;
+   :`<div class="leaf-partner-choices"><p class="leaf-partner-question" tabindex="-1">모양 기준에서는 은행잎과 어느 잎이 한 팀일까?</p><div>${PLANTS.filter(p=>p.id!=='ginkgo').sort((a,b)=>(a.id===LEAF_PARTNER)-(b.id===LEAF_PARTNER)).map(p=>button(p.name,'leaf-partner',p.id)).join('')}</div></div>`;
  }
  return layout(`<section class="work-board leaf-sort ${done?'is-sorted':''}" data-leaf-rule="${rule}" aria-labelledby="leaf-sort-title">
   <header class="leaf-sort-header"><h2 id="leaf-sort-title" tabindex="-1">${LEAF_SORT_RULES[rule].title}</h2>
@@ -142,7 +142,8 @@ export function renderActivity(s,u,grid){
  const todo=field?fieldTodo(s,u,p):null,guide=activityGuide(s,u);
  // Button names in Leafy's lines match the buttons on screen (fieldNextButton, footer primary).
  const nextLabel=todo?.currentDone?(todo.i===(u.fieldMission?.stage??0)+1?'다음 도전':`${todo.i+1}번 임무로 가기`):'';
- const hint=field&&!fieldReady&&!todo?.currentDone?sceneHint(fieldScene):'',said=field?fieldFeedback(u):null;
+ // 12-26: while a wrong pick has the choices waiting, Leafy says only where to look again (not the usual drag/tap line).
+ const hint=field&&!fieldReady&&!todo?.currentDone&&!fieldLockOf(u)?sceneHint(fieldScene):'',said=field?fieldFeedback(u):null;
  const seasonLinkFeedback=i===1&&u.fieldMission?.stage===0&&said?.success?`${esc(said.text)} `:'';
  const nextLeafRule=!field&&p===1&&activeLeafRule(s)==='edge'&&leafSortDone(s,'edge');
  const seasonReview=!field&&p===3&&fieldSeasonReview(s);
@@ -178,14 +179,16 @@ export function renderFinal(s,u={}){
   <div class="final-workspace">
    <section class="final-quiz" aria-labelledby="final-question">
     <div class="final-specimen">
-     ${assetImage('cactus_plant','final-cactus',true)}
+     ${u.finalLock?.locked?`<button type="button" class="final-cactus-look look-here" data-action="final-look" aria-label="선인장의 두꺼운 줄기 다시 보기">${assetImage('cactus_plant','final-cactus',true)}</button>`:assetImage('cactus_plant','final-cactus',true)}
      <div><p>선인장은 두꺼운 줄기에 물을 저장해.</p><h2 id="final-question">어느 곳에서 생활하는 데 도움이 될까?</h2></div>
     </div>
     <div class="final-habitat-choices" role="group" aria-labelledby="final-question">
      ${Object.entries(HABITATS).map(([id,label])=>{
       const selected=connected&&id==='dry';
       const picture=assetImage('habitat_'+id,'habitat-picture',true).replace(/ alt="[^"]*"/,' alt=""');
-      return button(`${picture}<span>${label}</span>${selected?`<span class="final-choice-check">${icon('check',18)}</span>`:''}`,'final-habitat',id,selected);
+      // 12-26: a wrong place dims the three lands until the cactus (its thick stem) is pressed again.
+      const b=button(`${picture}<span>${label}</span>${selected?`<span class="final-choice-check">${icon('check',18)}</span>`:''}`,'final-habitat',id,selected,u.finalLock?.locked?`aria-disabled="true" data-reason="${LOCK_NOTE}"`:'');
+      return u.finalLock?.locked?b.replace('class="btn ','class="btn choice-dim '):b;
      }).join('')}
     </div>
     <div class="final-feedback ${connected?'is-correct':''}" role="status">${u.finalFeedback?`${connected?icon('check',22):''}<span>${esc(u.finalFeedback)}</span>`:''}</div>
@@ -216,23 +219,29 @@ const REASON_LOOK={
  'experiment-answer':()=>['.specimen-focus','press-petiole'],
  'habitat-compare-answer':id=>[`.habitat-compare-card[data-id="${esc(id)}"]`,'look-again'],
  'garden-review-reason':()=>['.field-review-bed.is-picked','look-again'],
+ // 12-26: a leaf put in the wrong group (tap or drag) lights the picked leaf card; the groups and other cards wait.
+ // A tag put on the wrong bag lights that bag: raining on it once more opens the tags.
+ 'bag-tag':(id,u)=>[`.cloud-bag[data-cloud-bag="${esc(u.bagTagMiss)}"] .cloud-bag-pic`,'bag-cloud:'+u.bagTagMiss],
+ 'leaf-sort':(id,u)=>[`.leaf-sort [data-action="leaf-pick"][data-id="${esc(u.leafPick)}"]`,'look-again'],
 };
+// The choices that wait while a lock is on (the same question asked by tap, drag or link).
+const LOCK_PICK={'garden-review-reason':['garden-review-reason','garden-review-link'],'leaf-sort':['leaf-sort','leaf-drop','leaf-pick'],'bag-tag':['bag-tag','bag-tag-pick']};
 const LOCK_NOTE='먼저 빛나는 곳을 다시 봐.';
 export const choiceLockOf=(s,u)=>u.choiceLock?.page===s.page&&u.choiceLock.kit.locked?u.choiceLock:null;
 export function learningAction(s,u,a,id){
  const lock=choiceLockOf(s,u);
  if(lock){
-  const r=lock.kit.press(a==='garden-review-link'?'garden-review-reason':a);
+  const r=lock.kit.press(a==='bag-cloud'?'bag-cloud:'+String(id).split(':')[0]:a);
   if(r==='block'){u.activityFeedback=LOCK_NOTE;return LOCK_NOTE;}
   if(r==='open'){u.choiceLock=null;u.activityFeedback='';}
  }
  if(a==='look-again')return '';
  const misses=s.misses.reduce((n,v)=>n+v,0);
  const result=learningActionRun(s,u,a,id);
- const reason=a==='garden-review-link'?'garden-review-reason':a;
+ const reason=a==='garden-review-link'?'garden-review-reason':a==='leaf-drop'?'leaf-sort':a;
  if(REASON_LOOK[reason]&&s.misses.reduce((n,v)=>n+v,0)>misses){
-  const [look,lookAction]=REASON_LOOK[reason](id),kit=createChoiceLock({pick:[reason],look:[lookAction]});kit.press(reason,{missed:true});
-  u.choiceLock={page:s.page,pick:reason==='garden-review-reason'?['garden-review-reason','garden-review-link']:[reason],look,lookAction,kit};
+  const pick=LOCK_PICK[reason]||[reason],[look,lookAction]=REASON_LOOK[reason](id,u),kit=createChoiceLock({pick,look:[lookAction]});kit.press(reason,{missed:true});
+  u.choiceLock={page:s.page,pick,look,lookAction,kit};
  }
  return result;
 }
@@ -249,12 +258,24 @@ function learningActionRun(s,u,a,id){
  // 12-25 bag review play: rain falls only under the cloud; the result line says only what was seen.
  if(a==='bag-cloud'){
   const [bag,spot]=String(id).split(':'),c=u.bagCloud??={seen:{},last:{}};
-  if(s.page!==9||!fieldBagReview(s)||s.bagReviewAnswer||!CLOUD_BAGS[bag]||!['opening','cloth'].includes(spot)||bag==='both'&&!cloudFound(c))return '';
+  if(s.page!==9||!fieldBagReview(s)||s.bagReviewAnswer||!CLOUD_BAGS[bag]||!['opening','cloth'].includes(spot)||bag==='both'&&!cloudTagged(c))return '';
   const wet=cloudWet(bag,spot),was=cloudFound(c);c.at=`${bag}:${spot}`;c.seen[c.at]=true;c.last[bag]={spot,wet};
   if(bag==='both'&&cloudBothDone(c))return learningActionRun(s,u,'bag-review-answer','both');
   if(bag==='both'){u.activityFeedback='공책이 뽀송해. '+(spot==='opening'?'천':'입구')+' 위에도 비를 내려 봐.';return u.activityFeedback;}
   u.activityFeedback=wet?'공책이 젖었어.':'공책이 뽀송해.';
   if(!was&&cloudFound(c))u.activityFeedback+=' 두 가방의 약한 곳을 다 찾았어.';
+  return u.activityFeedback;
+ }
+ // 12-26: after both weak spots, each one-part bag gets the tag for how rain got in (tap a tag then its bag, or drag it).
+ if(a==='bag-tag-pick'||a==='bag-tag'){
+  const c=u.bagCloud;if(s.page!==9||!fieldBagReview(s)||s.bagReviewAnswer||!cloudFound(c)||cloudTagged(c))return '';
+  if(a==='bag-tag-pick'){if(BAG_TAGS[id]&&!Object.values(c.tags||{}).includes(id))c.pick=c.pick===id?'':id;return '';}
+  const [bag,dragged]=String(id).split(':'),tag=dragged||c.pick;
+  if(!['lotus','cover'].includes(bag)||c.tags?.[bag])return '';
+  if(!BAG_TAGS[tag]){u.activityFeedback='먼저 붙일 이름표를 하나 골라 줘.';return u.activityFeedback;}
+  c.pick='';
+  if(!cloudWet(bag,tag)){addMiss(s,4);u.bagTagMiss=bag;u.activityFeedback='그 가방에는 비가 어디로 들어왔을까? 빛나는 가방에 비를 한 번 더 내려 봐.';return u.activityFeedback;}
+  (c.tags??={})[bag]=tag;u.activityFeedback=cloudTagged(c)?'이름표를 다 붙였어! 두 부품을 모두 단 가방의 입구 위와 천 위에 비를 내려 봐.':'맞게 붙였어! 남은 이름표도 붙여 봐.';
   return u.activityFeedback;
  }
  if(a==='leaf-drop'){

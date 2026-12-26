@@ -21,9 +21,11 @@ function fieldStageStep(e,u,m,stage){
   const b=e.bag;if(!b.prediction)return null;
   if(stage===0)return b.tests.length?null:['field-bag-test',''];
   // A bag already on the stand gets its rain; then each bag card not yet rained on, in order.
-  if(b.tests.at(-1)?.key!==fieldBagKey(b.design))return ['field-bag-test',''];
+  // 12-26: the last bag's rain finishes the mission, so 자동 진행 leaves that one to the student (it shows, it does not finish).
+  const left=FIELD_BAG_VARIANTS.filter(k=>!b.tests.some(t=>t.key===k)),key=fieldBagKey(b.design);
+  if(b.tests.at(-1)?.key!==key)return left.length===1&&left[0]===key?null:['field-bag-test',''];
   if(leafDropDesk(e,u))return ['field-leaf-drop',leafDropSeen(e,u)?'go':u?.leafDrop?.cloth?'lotus':'cloth'];
-  const next=FIELD_BAG_VARIANTS.find(k=>!b.tests.some(t=>t.key===k));return next?['field-bag-try',next]:null;
+  return left.length>1?['field-bag-try',left[0]]:null;
  }
  return null;
 }

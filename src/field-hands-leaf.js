@@ -82,6 +82,8 @@ export function mountLens(bench,ui,onAction){
 // a slow drag released elsewhere springs back. The action fires after the flight ends.
 export function mountLeafSwipe(root,ui,onAction){
  const box=root.querySelector('[data-swipe-sort]'),card=box?.querySelector('[data-swipe-top]');if(!card)return ()=>{};
+ // Locked after a wrong sort (field-missions.js): no throwing; the lit card is pressed (or Enter/Space) to look at its edge again.
+ if(box.hasAttribute('data-swipe-locked')){const key=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click();}};card.addEventListener('keydown',key);return ()=>card.removeEventListener('keydown',key);}
  const u=ui.fieldMission??={},rule=box.dataset.swipeSort,vertical=box.dataset.axis==='y',bins=[...box.querySelectorAll('[data-swipe-bin]')],slow=reduced()?.3:1;
  let drag=null,timer=0,flying=false,animation=null,disposed=false;
  const offs=[],on=(el,type,fn)=>{el.addEventListener(type,fn);offs.push(()=>el.removeEventListener(type,fn));};

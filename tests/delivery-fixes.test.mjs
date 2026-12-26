@@ -13,6 +13,8 @@ test('톱니 기준은 크기와 상관없이 있음/없음 하나로 판정하�
  assert.doesNotMatch(html,/큰 톱니/);assert.match(html,/톱니가 있어/);assert.match(html,/톱니가 없어/);
  const wrong=fieldMissionAction(s,u,'field-place','leaf:camellia|sort:edge:no');
  assert.match(wrong,/가장자리.*바구니.*비교/);assert.doesNotMatch(wrong,/작은 톱니|타원/);
+ // 12-26: the baskets wait until the lit card is pressed (its edge shown bigger).
+ assert.match(fieldMissionAction(s,u,'field-place','leaf:camellia|sort:edge:yes'),/빛나는 곳/);fieldMissionAction(s,u,'field-look','leaf:camellia');
  assert.match(fieldMissionAction(s,u,'field-place','leaf:camellia|sort:edge:yes'),/톱니 있음/);
  assert.equal(fieldMissionAction(s,u,'field-place','leaf:pine|sort:narrow:no'),'');
  assert.deepEqual(s.fieldEvidence.leaves.narrow,{});

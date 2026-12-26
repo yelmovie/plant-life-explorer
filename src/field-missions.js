@@ -1,7 +1,8 @@
 import {assetImage} from './asset-catalog.js';
 import {icon,plantArt,seasonArt,bagArt} from './art.js';
 import {mountGardenHands} from './field-hands-garden.js';
-import {FIELD_LEAVES,FIELD_ZONES,FIELD_PLANTS,normalizeFieldEvidence,fieldSteps,fieldMissionReady,fieldBagKey,applyFieldAction,FIELD_BAG_VARIANTS,leafScansLeft,leafCompared,leafCompareSummary,leafDropSeen,leafDropDesk} from './field-missions-state.js';
+import {createChoiceLock} from './choice-lock.js';
+import {FIELD_LEAVES,FIELD_ZONES,FIELD_PLANTS,FIELD_ENV,normalizeFieldEvidence,fieldSteps,fieldMissionReady,fieldBagKey,applyFieldAction,FIELD_BAG_VARIANTS,leafScansLeft,leafCompared,leafCompareSummary,leafDropSeen,leafDropDesk} from './field-missions-state.js';
 import {mountFloatHands} from './field-hands-float.js';
 import {mountBagHands} from './field-hands-bag.js';
 import {mountLens,mountLeafSwipe,LENS_SPOTS,scanLeftText} from './field-hands-leaf.js';
@@ -9,8 +10,25 @@ import {mountSeasonHands,timeDial,LINK_HANDLE,LINK_CUT,DIG_TOP,DIG_CELLS} from '
 export {normalizeFieldEvidence,fieldMissionReady};
 const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const btn=(label,action,id='',cls='')=>`<button type="button" class="btn mission-tool ${cls}" data-action="${action}" data-id="${esc(id)}">${label}</button>`;
-const source=(label,item,u,cls='')=>`<button type="button" class="mission-tool field-token ${u.selected===item?'selected':''} ${cls}" data-action="field-select" data-id="${esc(item)}" data-field-item="${esc(item)}" aria-pressed="${u.selected===item}" draggable="false">${label}</button>`;
-const target=(label,id,cls='')=>`<button type="button" class="field-target ${cls}" data-action="field-drop" data-id="${esc(id)}" data-field-drop="${esc(id)}">${label}</button>`;
+const source=(label,item,u,cls='',attrs='')=>`<button type="button" class="mission-tool field-token ${u.selected===item?'selected':''} ${cls}" ${attrs} data-action="field-select" data-id="${esc(item)}" data-field-item="${esc(item)}" aria-pressed="${u.selected===item}" draggable="false">${label}</button>`;
+const target=(label,id,cls='',attrs='')=>`<button type="button" class="field-target ${cls}" ${attrs} data-action="field-drop" data-id="${esc(id)}" data-field-drop="${esc(id)}">${label}</button>`;
+// 12-26: a wrong picture tag, plant or leaf sort dims the cards and lights one place to look at again: the cloud (rain once more),
+// the bed (what its rain did) or the card (its edge, bigger). Looking there opens them. Screen only: nothing saved, nothing counted,
+// no wait, and a right first try changes nothing.
+const FIELD_LOCK_NOTE='먼저 빛나는 곳을 다시 봐.';
+export const fieldLockOf=ui=>{const u=ui?.fieldMission,l=u?.lock;return l?.kit.locked&&l.mission===u.mission&&l.stage===u.stage?l:null;};
+const DIM=`aria-disabled="true" data-reason="${FIELD_LOCK_NOTE}"`;
+const LOOK_SAY={'field-place-environment':'빛나는 구름을 톡 눌러 비를 다시 내려 봐.','field-place-plant':'빛나는 땅을 톡 눌러 빗물이 어떻게 됐는지 다시 봐.','field-sort':'빛나는 카드를 톡 눌러 가장자리를 크게 다시 봐.'};
+function lockAfterMiss(u,sem){
+ const spot=u.success?'':sem==='field-sort'?u.leafMiss:sem in LOOK_SAY?u.gardenMiss:'';if(!spot)return;
+ const look=sem==='field-place-environment'?'field-garden-ground':'field-look',kit=createChoiceLock({pick:['field-select',sem],look:[look]});kit.press(sem,{missed:true});
+ u.lock={kit,mission:u.mission,stage:u.stage,spot,look};u.selected='';u.feedback=`${u.feedback} ${LOOK_SAY[sem]}`;
+}
+function lookAgain(u,arg){
+ const [kind,x]=String(arg).split(':');u.success=false;
+ if(kind==='leaf'){u.leafLooked=x;return u.feedback='가장자리를 크게 다시 봤어. 이제 알맞은 바구니에 넣어 봐.';}
+ const env=FIELD_ENV[x];return u.feedback=env?`${envNames[env]}: ${RAINED[env]}. 이제 식물 카드를 다시 골라 봐.`:'';
+}
 const envNames={water:'물가',grass:'들판',dry:'건조한 곳'};
 const plantNames={hyacinth:'부레옥잠',cherry:'벚나무',aloe:'알로에'};
 // Both models copy a water hyacinth leaf stalk: same outside, only the inside differs.
@@ -52,12 +70,15 @@ function leaves(e,u,stage){
   const hint=left.length?'잎마다 <b>가운데</b>와 <b>가장자리</b>를 톡 눌러 봐. 돋보기를 끌어도 돼.':leafCompared(e)?'여섯 곳을 살펴보고 두 잎도 비교했어.':'여섯 곳을 다 봤어! 오른쪽 아래 <b>두 잎 비교하기</b>를 눌러 줘.';
   return `<div class="lens-bench" data-lens-bench><p class="lens-hint"><span>${hint}</span><span class="scan-left" data-scan-left role="status">${scanLeftText(FIELD_LEAVES.map(p=>[p.name,2-e.leaves.scans[p.id].length]))}</span>${clueDrawer(e,u)}</p><div class="field-leaf-tray">${FIELD_LEAVES.map(p=>{const s=e.leaves.scans[p.id];return `<article class="field-specimen"><h3>${p.name}</h3><div class="lens-leaf" data-lens-leaf="${p.id}">${leafPicture(p.id)}${leafSpots(p,s,u)}</div><div class="lens-clues">${['shape','edge'].map(k=>lensClue(p,k,s.includes(k),u.lastFound===p.id+':'+k)).join('')}</div></article>`;}).join('')}</div><div class="field-lens" data-lens aria-hidden="true"><div class="field-lens-glass"><img alt=""></div><span class="field-lens-ring"></span><span class="field-lens-where" data-lens-where></span></div>${scanKeys(e)}</div>`;}
  const thrown=u.leafThrown;u.leafThrown='';
- const placed=p=>e.leaves.edge[p.id]===(p.edge?'yes':'no'),deck=FIELD_LEAVES.filter(p=>!placed(p));
+ const lock=lockOf(u),dc=lock?' choice-dim':'',placed=p=>e.leaves.edge[p.id]===(p.edge?'yes':'no'),deck=FIELD_LEAVES.filter(p=>!placed(p));
+ // A wrong sort locks the baskets; the card it was about comes to the top and lights up, and pressing it shows its edge bigger.
+ if(lock)deck.sort((a,b)=>(b.id===lock.spot)-(a.id===lock.spot));
  // The card shows the edge the lens looked at, enlarged in a circle; no words, so the basket name is not read off the card.
- const card=(p,i)=>{const [x,y]=LENS_SPOTS[p.id].edge[0];return `<div class="swipe-card ${i===0&&thrown===p.id?'bounced':''}" ${i===0?'data-swipe-top':''} data-swipe-card="${p.id}" style="--i:${i}" aria-hidden="true">${leafPicture(p.id)}<span class="compare-zoom card-zoom" style="--x:${x};--y:${y}">${leafPicture(p.id)}</span><strong>${p.name}</strong></div>`;};
- const bin=answer=>`<div class="swipe-bin bin-${answer}" data-swipe-bin="${answer}"><span class="swipe-bin-heading"><span class="swipe-arrow" aria-hidden="true"></span><strong>${sortLabel(answer)}</strong></span><span class="swipe-bin-leaves">${FIELD_LEAVES.filter(p=>placed(p)&&e.leaves.edge[p.id]===answer).map(p=>`<span class="${thrown===p.id?'fresh':''}">${leafPicture(p.id)}${p.name}</span>`).join('')}</span></div>`;
+ const card=(p,i)=>{const [x,y]=LENS_SPOTS[p.id].edge[0];const lit=i===0&&!!lock,look=lit?`role="button" tabindex="0" data-action="field-look" data-id="leaf:${p.id}" aria-label="${p.name} 가장자리 크게 다시 보기"`:'aria-hidden="true"';
+  return `<div class="swipe-card ${i===0&&thrown===p.id?'bounced':''} ${lit?'look-here':''} ${u.leafLooked===p.id?'looked':''}" ${i===0?'data-swipe-top':''} data-swipe-card="${p.id}" style="--i:${i}" ${look}>${leafPicture(p.id)}<span class="compare-zoom card-zoom" style="--x:${x};--y:${y}">${leafPicture(p.id)}</span><strong>${p.name}</strong></div>`;};
+ const bin=answer=>`<div class="swipe-bin bin-${answer}${dc}" data-swipe-bin="${answer}"><span class="swipe-bin-heading"><span class="swipe-arrow" aria-hidden="true"></span><strong>${sortLabel(answer)}</strong></span><span class="swipe-bin-leaves">${FIELD_LEAVES.filter(p=>placed(p)&&e.leaves.edge[p.id]===answer).map(p=>`<span class="${thrown===p.id?'fresh':''}">${leafPicture(p.id)}${p.name}</span>`).join('')}</span></div>`;
  const instruction=u.keys?'아래에서 <b>아직 나누지 않은 잎</b>을 고른 다음, 알맞은 <b>분류 버튼</b>을 눌러 봐.':'카드를 <b>왼쪽이나 오른쪽</b>으로 튕기거나, 넣을 바구니를 <b>톡</b> 눌러 봐.';
- return `<p class="lens-hint season-hint"><span>${deck.length?instruction:'톱니를 기준으로 나눴어. 이제 다른 잎들과 만나 보자.'}</span></p><div class="swipe-sort axis-x ${deck.length?'':'has-results'}" data-swipe-sort="edge" data-axis="x">${bin('yes')}<div class="swipe-deck">${deck.length?deck.map(card).reverse().join('')+`<span class="swipe-count">남은 표본 <b>${deck.length}</b>장</span><span class="swipe-tip" aria-hidden="true">조금 더 빠르게 휙!</span>`:'<div class="swipe-done"><strong>세 표본을 모두 나눴어!</strong></div>'}</div>${bin('no')}</div><div class="lens-fallback">${deck.map(p=>source(p.name,'leaf:'+p.id,u,'field-leaf-token')).join('')}${deck.length?['yes','no'].map(answer=>target(sortLabel(answer),`sort:edge:${answer}`,'field-sort-bin')).join(''):''}</div>`;
+ return `<p class="lens-hint season-hint"><span>${deck.length?instruction:'톱니를 기준으로 나눴어. 이제 다른 잎들과 만나 보자.'}</span></p><div class="swipe-sort axis-x ${deck.length?'':'has-results'}" data-swipe-sort="edge" data-axis="x" ${lock?'data-swipe-locked':''}>${bin('yes')}<div class="swipe-deck">${deck.length?deck.map(card).reverse().join('')+`<span class="swipe-count">남은 표본 <b>${deck.length}</b>장</span><span class="swipe-tip" aria-hidden="true">조금 더 빠르게 휙!</span>`:'<div class="swipe-done"><strong>세 표본을 모두 나눴어!</strong></div>'}</div>${bin('no')}</div><div class="lens-fallback">${lock?`<button type="button" class="mission-tool look-here" data-action="field-look" data-id="leaf:${lock.spot}">${FIELD_LEAVES.find(p=>p.id===lock.spot)?.name} 가장자리 크게 다시 보기</button>`:''}${deck.map(p=>source(p.name,'leaf:'+p.id,u,'field-leaf-token'+dc,lock?DIM:'')).join('')}${deck.length?['yes','no'].map(answer=>target(sortLabel(answer),`sort:edge:${answer}`,'field-sort-bin'+dc,lock?DIM:'')).join(''):''}</div>`;
 }
 function seasons(e,u,stage){
  if(stage===0&&!['tree','herb'].every(k=>e.seasons.predictions[k]))return `<div class="field-season-predictions"><p class="direct-hint">도움 없는 첫 예상 · 겨울에 잎이 보이지 않으면 땅속은 어떨까?</p>${['tree','herb'].map(k=>`<section><h3>${k==='tree'?'벚나무':'씀바귀'}</h3><div class="field-predict-picture">${seasonArt(k==='tree'?'cherry':'sowthistle',3,false)}</div>${e.seasons.predictions[k]?'<p>처음 예상을 보관했어.</p>':btn('뿌리가 남아 있을 것 같아','field-season-predict',k+':roots')+btn('아무것도 없을 것 같아','field-season-predict',k+':none')}</section>`).join('')}</div>`;
@@ -110,13 +131,13 @@ const gardenHint=['구름을 <b>톡</b> 눌러 비를 내려 봐. 빗물이 어�
 // (tags back, plants forward), so filling the first bed with the first card never works and the two rows differ.
 const offOrder=(list,back)=>list.length<2?list:back?[list.at(-1),...list.slice(0,-1)]:[...list.slice(1),list[0]];
 function garden(e,u,stage){
- const g=e.garden,[grounded,,rained]=fieldSteps(e,3),missed=u.gardenMiss,done=stage===0?grounded:rained;u.gardenMiss='';
+ const g=e.garden,[grounded,,rained]=fieldSteps(e,3),missed=u.gardenMiss,done=stage===0?grounded:rained,lock=lockOf(u),dim=lock?DIM:'',dc=lock?' choice-dim':'';u.gardenMiss='';
  // Stage 0 after a rain: the beds keep how the water behaved and take picture tags; their names show once all three are on.
  const tagging=stage===0&&!grounded&&(!!u.gardenRainN||FIELD_ZONES.some(z=>g.environments[z]));
- const cloud=stage===1?'':`<button type="button" class="garden-cloud-btn" data-action="${stage===0?'field-garden-ground':'field-garden-rain'}" ${done?'aria-disabled="true" data-reason="벌써 비를 내렸어."':''}><span class="garden-cloud-art" aria-hidden="true"></span><b>${done?'비가 내렸어':tagging?'구름 톡! 다시 비 내리기':stage===0?'구름 톡! 비 내리기':'구름 톡! 정원에 비 내리기'}</b></button>`;
+ const cloud=stage===1?'':`<button type="button" class="garden-cloud-btn${lock?.look==='field-garden-ground'?' look-here':''}" data-action="${stage===0?'field-garden-ground':'field-garden-rain'}" ${done?'aria-disabled="true" data-reason="벌써 비를 내렸어."':''}><span class="garden-cloud-art" aria-hidden="true"></span><b>${done?'비가 내렸어':tagging?'구름 톡! 다시 비 내리기':stage===0?'구름 톡! 비 내리기':'구름 톡! 정원에 비 내리기'}</b></button>`;
  const placedEnv=new Set(Object.values(g.environments));
- const cards=stage===1?`<div class="garden-cards">${offOrder(Object.entries(plantNames).filter(([id])=>!g.plants[id])).map(([id,n])=>source(`${plantArt(id)}<span>${n}</span>`,'plant:'+id,u,'garden-card')).join('')||'<p class="garden-done">세 식물을 모두 심었어!</p>'}</div>`
-  :tagging?`<div class="garden-cards garden-tags">${offOrder(['water','grass','dry'].filter(env=>!placedEnv.has(env)),true).map(env=>source(tagArt(env),'environment:'+env,u,'garden-card garden-tag')).join('')}</div>`:'';
+ const cards=stage===1?`<div class="garden-cards">${offOrder(Object.entries(plantNames).filter(([id])=>!g.plants[id])).map(([id,n])=>source(`${plantArt(id)}<span>${n}</span>`,'plant:'+id,u,'garden-card'+dc,dim)).join('')||'<p class="garden-done">세 식물을 모두 심었어!</p>'}</div>`
+  :tagging?`<div class="garden-cards garden-tags">${offOrder(['water','grass','dry'].filter(env=>!placedEnv.has(env)),true).map(env=>source(tagArt(env),'environment:'+env,u,'garden-card garden-tag'+dc,dim)).join('')}</div>`:'';
  const zones=FIELD_ZONES.map(z=>{const env=g.environments[z],p=Object.keys(FIELD_PLANTS).find(p=>g.plants[p]===z),named=!!env&&grounded;
   // Each bed reads as its shape before its name (hollow, flat, slope); after a rain it keeps what the water did (pooled, soaked in, ran off), fading in during the rain.
   const wet=stage===0&&(!!u.gardenRainN||tagging),[dry,after]=BED_PICTURE[z],bed=!named?assetImage(dry,'zone-bed-picture',true)+(wet?assetImage(after,'zone-bed-picture bed-trace',true):''):'';
@@ -124,6 +145,8 @@ function garden(e,u,stage){
   const label=named?`<strong>${envNames[env]}</strong><small class="field-zone-name">${RAINED[env]}</small>`:`<strong>${BED[z]}</strong>${env?`<span class="zone-tag">${tagArt(env)}</span>`:`<small class="field-zone-name">${tagging?'그림표를 붙여 줘':'비를 기다리는 땅'}</small>`}`;
   const inner=`<i class="zone-state" data-zone="${z}" data-env="${env||''}" data-plant="${p||''}" hidden></i><span class="zone-ground" aria-hidden="true">${ground}</span><span class="zone-water" aria-hidden="true"></span>${label}${p?plantArt(p)+`<span>${plantNames[p]}</span>`:stage===1?'<span class="field-plant-space">여기에 심기</span>':''}`;
   const cls=`field-garden-zone zone-${z} ${named?'has-env':'bare'} ${tagging?'after-rain':''} ${rained?'rained':''} ${missed===z?'missed':''}`;
+  // The bed a plant was wrongly put on lights up; pressing it reads again what its rain did.
+  if(stage===1&&lock?.spot===z)return `<button type="button" class="field-target ${cls} look-here" data-action="field-look" data-id="bed:${z}">${inner}</button>`;
   return stage===1?target(inner,'plant:'+z,cls):tagging&&!env?target(inner,'environment:'+z,cls):`<div class="${cls}">${inner}</div>`;}).join('');
  const tip=u.keys&&stage===1?'식물 카드의 <b>버튼</b>을 고른 다음 알맞은 <b>땅 버튼</b>을 눌러 심어 줘.':tagging?(u.keys?'그림표 <b>버튼</b>을 고른 다음 그 모습이었던 <b>땅 버튼</b>을 눌러 줘.':'빗물이 어떻게 됐는지 <b>그림표</b>를 그 땅에 <b>끌어다 놓아</b> 봐. 톡, 톡 눌러도 돼.'):gardenHint[stage];
  return `<p class="lens-hint season-hint" data-garden-tip><span>${tip}</span></p>${cloud}${cards}<div class="garden-field stage-${stage}" data-garden-field data-stage="${stage}" data-rained="${rained}" data-rain-n="${u.gardenRainN||0}"><div class="field-restoration">${zones}</div></div>`;
@@ -235,15 +258,28 @@ export function fieldMissionAction(state,ui,action,id=''){
  // Pushing the floating model under is optional play; it is remembered only so 자동 진행 shows it once.
  if(action==='field-push'){(ui.fieldMission??={}).floatPushed=true;return '';}
  if(action==='field-dig'){(ui.fieldMission??={}).dug={...ui.fieldMission.dug,[id]:true};return '';}
+ let sem=action,arg=id;
+ const u=ui.fieldMission??={},lock=fieldLockOf(ui);
  if(action==='field-drop'||action==='field-place'){
-  const [picked,targetId]=action==='field-place'?String(id).split('|'):[ui.fieldMission?.selected||'',id];
+  const [picked,targetId]=action==='field-place'?String(id).split('|'):[u.selected||'',id];
   // The magnifier is the only tool in the scan step, so tapping a scan spot uses it directly.
   const t=String(targetId),item=picked||(t.startsWith('scan:')?'lens':t.startsWith('surface:')?'drop:water':t.startsWith('link:')?'season:'+t.split(':')[1]:'');
-  const mapped=dropAction(item,targetId);if(mapped)return applyFieldAction(state,ui,...mapped);
-  const u=ui.fieldMission??={};u.success=false;return u.feedback=item?'리피: 이 도구가 필요한 자리를 찾아 줘.':'먼저 옮길 도구나 표본을 하나 골라 줘.';
+  const mapped=dropAction(item,targetId);
+  if(!mapped){u.success=false;return u.feedback=lock?FIELD_LOCK_NOTE:item?'리피: 이 도구가 필요한 자리를 찾아 줘.':'먼저 옮길 도구나 표본을 하나 골라 줘.';}
+  [sem,arg]=mapped;
  }
- return applyFieldAction(state,ui,action,id);
+ if(lock){
+  const r=lock.kit.press(sem);
+  if(r==='block'){u.selected='';u.success=false;return u.feedback=FIELD_LOCK_NOTE;}
+  if(r==='open'){u.lock=null;if(sem==='field-look')return lookAgain(u,arg);}
+ }
+ if(sem==='field-look')return '';
+ u.gardenMiss='';u.leafMiss='';if(sem==='field-sort')u.leafLooked='';
+ const result=applyFieldAction(state,ui,sem,arg);
+ lockAfterMiss(u,sem);
+ return lockOf(u)?u.feedback:result;
 }
+const lockOf=u=>fieldLockOf({fieldMission:u});
 
 // One pointer implementation covers mouse, pen and touch; native buttons provide
 // the equivalent select-then-place operation to touch and keyboard users.
@@ -253,7 +289,7 @@ export function mountFieldInteractions(root,state,ui,onAction){
  if(root.classList.contains('keys-on')){const panel=document.createElement('div');panel.className='keys-panel';panel.setAttribute('role','group');panel.setAttribute('aria-label','버튼으로 하기');root.querySelectorAll('.lens-fallback').forEach(f=>panel.append(...f.childNodes));if(panel.childElementCount)(root.querySelector('.rain-bench > .bag-results')||root).append(panel);}
  let drag=null,ghost=null,blockedClick=false,blockTimer;
  const clear=()=>{ghost?.remove();ghost=null;root.querySelectorAll('.field-drag-over').forEach(el=>el.classList.remove('field-drag-over'));if(drag?.el?.hasPointerCapture?.(drag.pointer))drag.el.releasePointerCapture(drag.pointer);drag=null;};
- const down=event=>{const el=event.target.closest('[data-field-item]');if(!el||!root.contains(el)||event.button>0)return;drag={el,item:el.dataset.fieldItem,x:event.clientX,y:event.clientY,pointer:event.pointerId,moved:false};el.setPointerCapture?.(event.pointerId);};
+ const down=event=>{const el=event.target.closest('[data-field-item]');if(!el||!root.contains(el)||event.button>0||el.getAttribute('aria-disabled')==='true')return;drag={el,item:el.dataset.fieldItem,x:event.clientX,y:event.clientY,pointer:event.pointerId,moved:false};el.setPointerCapture?.(event.pointerId);};
  const move=event=>{if(!drag||event.pointerId!==drag.pointer)return;if(!drag.moved&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<8)return;event.preventDefault();drag.moved=true;if(!ghost){ghost=drag.el.cloneNode(true);ghost.removeAttribute('id');ghost.setAttribute('aria-hidden','true');ghost.classList.add('field-drag-ghost');ghost.style.cssText='position:fixed;pointer-events:none;z-index:40;width:120px;max-height:140px;overflow:hidden;opacity:.9;transform:translate(-50%,-50%);';document.body.append(ghost);}ghost.style.left=event.clientX+'px';ghost.style.top=event.clientY+'px';const over=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-field-drop]');root.querySelectorAll('.field-drag-over').forEach(el=>el.classList.toggle('field-drag-over',el===over));if(over&&root.contains(over))over.classList.add('field-drag-over');};
  const up=event=>{if(!drag||event.pointerId!==drag.pointer)return;const item=drag.item,moved=drag.moved,target=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-field-drop]');clear();if(!moved)return;event.preventDefault();blockedClick=true;clearTimeout(blockTimer);blockTimer=setTimeout(()=>{blockedClick=false;},400);if(target&&root.contains(target))onAction('field-place',`${item}|${target.dataset.fieldDrop}`);};
  const click=event=>{if(blockedClick){event.preventDefault();event.stopImmediatePropagation();blockedClick=false;}};

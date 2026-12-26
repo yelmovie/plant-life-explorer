@@ -1,6 +1,6 @@
 import {assetImage} from './asset-catalog.js';
 import {bagArt,icon} from './art.js';
-import {designKey,testValid,comparisonPair,inventionEvidence,currentTrial,fieldBagReview,BAG_REVIEW_ANSWERS,CLOUD_BAGS,cloudFound} from './model.js';
+import {designKey,testValid,comparisonPair,inventionEvidence,currentTrial,fieldBagReview,BAG_REVIEW_ANSWERS,CLOUD_BAGS,cloudFound,BAG_TAGS,cloudTagged} from './model.js';
 const WAIT='aria-disabled="true" data-reason="비가 그친 뒤에 바꿀 수 있어."';
 const button=(label,action,id='',selected=false,disabled=false)=>`<button class="btn ${selected?'selected':'soft'}" data-action="${action}" data-id="${id}" aria-pressed="${selected}" ${disabled?WAIT:''}>${label}</button>`;
 
@@ -62,20 +62,23 @@ function testSummary(s,u){
 // 12-25: the review is a play, not a text choice. The cloud is dragged (or a spot is pressed) over a bag's mouth or cloth and
 // rain falls only there. Once both weak spots are found, the both-parts bag comes out; raining on it finishes the review.
 function renderFieldBagReview(s,u,review){
- const done=s.bagReviewAnswer==='both',c=u.bagCloud||{seen:{},last:{}},found=done||cloudFound(c);
+ const done=s.bagReviewAnswer==='both',c=u.bagCloud||{seen:{},last:{}},found=done||cloudFound(c),tagged=done||cloudTagged(c),tagging=found&&!tagged;
+ // The tag each one-part bag carries (all of them once the review is done, also after a reload).
+ const tagOf=bag=>done?(bag==='lotus'?'opening':'cloth'):c.tags?.[bag];
  const cloud=`<span class="review-cloud" data-drag="cloud" aria-hidden="true"></span>`;
  // Once both weak spots are found, the two one-part bags keep showing the spot that wet the notebook;
  // the both-parts bag lists each spot it got rain on (both when the review is done, also after a reload).
  const card=bag=>{const b=CLOUD_BAGS[bag],notes=bag==='both'?['opening','cloth'].filter(sp=>done||c.seen?.['both:'+sp]).map(spot=>({spot,wet:false})):[found?{spot:bag==='lotus'?'opening':'cloth',wet:true}:c.last?.[bag]].filter(Boolean),last=notes[0],here=c.at?.startsWith(bag+':')?c.at.split(':')[1]:'';
   const spot=(id,label)=>`<button type="button" class="cloud-spot spot-${id} ${here===id?'is-raining':''} ${c.seen?.[bag+':'+id]?'tried':''}" data-action="bag-cloud" data-id="${bag}:${id}" data-drop="bag-spot">${label}</button>`;
-  return `<article class="cloud-bag ${last?(last.wet?'wet':'dry'):''}" data-cloud-bag="${bag}"><h2>${b.name}</h2>
+  return `<article class="cloud-bag ${last?(last.wet?'wet':'dry'):''}" data-cloud-bag="${bag}"><div class="cloud-bag-head"><h2>${b.name}</h2>${found&&bag!=='both'?`<div class="bag-tag-slot">${tagOf(bag)?`<b class="bag-tag-placed">${BAG_TAGS[tagOf(bag)]}</b>`:`<button type="button" class="btn soft bag-tag-drop" data-action="bag-tag" data-id="${bag}" data-drop="bag-tag">이름표 붙이기</button>`}</div>`:''}</div>
    <div class="cloud-bag-pic">${bagArt(b)}${done?'':spot('opening','입구 위')+spot('cloth','천 위')}${here?`<span class="cloud-at at-${here}">${cloud}<i class="cloud-rain"></i></span>`:''}</div>
    <div class="cloud-note">${last?`${assetImage(last.wet?'notebook_wet':'notebook_dry','',true).replace(/alt="[^"]*"/,'alt=""')}<span class="cloud-note-lines">${notes.map(n=>`<b>${n.spot==='opening'?'입구':'천'} 위 비 → 공책 ${n.wet?'젖음':'뽀송'}</b>`).join('')}</span>`:'<b class="cloud-wait">아직 비가 안 왔어</b>'}</div></article>`;};
- const say=done?`${icon('check',20)} ${BAG_REVIEW_ANSWERS.both} <b>그래서 둘 다 필요해!</b>`:found?(c.seen?.['both:opening']||c.seen?.['both:cloth']?'두 부품 가방의 남은 곳에도 비를 내려 봐.':'두 가방의 약한 곳을 찾았어! 두 부품을 모두 단 가방의 입구 위와 천 위에 비를 내려 봐.'):'비구름을 끌어 가방의 입구나 천 위에 놓아 봐. 공책이 젖는 곳을 찾아!';
+ const say=done?`${icon('check',20)} ${BAG_REVIEW_ANSWERS.both} <b>그래서 둘 다 필요해!</b>`:tagging?'두 가방의 약한 곳을 찾았어! 비가 어디로 들어왔는지 <b>이름표</b>를 알맞은 가방에 붙여 봐.':found?(c.seen?.['both:opening']||c.seen?.['both:cloth']?'두 부품 가방의 남은 곳에도 비를 내려 봐.':'두 가방의 약한 곳을 찾았어! 두 부품을 모두 단 가방의 입구 위와 천 위에 비를 내려 봐.'):'비구름을 끌어 가방의 입구나 천 위에 놓아 봐. 공책이 젖는 곳을 찾아!';
  return `<div class="learning-layout"><section class="learning-scene"><div class="work-board field-review-board bag-review-board cloud-review">
    <p class="${done?'field-review-result':'bag-review-question'}" ${done?'role="status" tabindex="-1"':''}>${say}</p>
    ${done?'':`<div class="cloud-home">${cloud}</div>`}
-   <div class="cloud-bags" style="--n:${found?3:2}">${['lotus','cover',...(found?['both']:[])].map(card).join('')}</div>
+   ${tagging?`<div class="bag-tags" role="group" aria-label="붙일 이름표">${['cloth','opening'].filter(t=>!Object.values(c.tags||{}).includes(t)).map(t=>`<button type="button" class="btn ${c.pick===t?'selected':'soft'} bag-tag-chip" data-action="bag-tag-pick" data-id="${t}" data-drag="tag:${t}" aria-pressed="${c.pick===t}">${BAG_TAGS[t]}</button>`).join('')}</div>`:''}
+   <div class="cloud-bags" style="--n:${tagged?3:2}">${['lotus','cover',...(tagged?['both']:[])].map(card).join('')}</div>
  </div></section></div>`;
 }
 export function renderTests(s,u){

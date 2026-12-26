@@ -146,11 +146,19 @@ test('정원은 비를 본 뒤 그림표를 붙여 땅을 만들고 맞는 땅�
  act('field-garden-ground');assert.deepEqual(s.fieldEvidence.garden.environments,{},'비만으로는 땅 이름이 생기지 않는다');
  assert.doesNotMatch(renderFieldMission(s,u),/물가|들판|건조한 곳/,'그림표를 다 붙이기 전에는 땅 이름이 화면에 없다');
  drop('environment:water','environment:meadow');assert.deepEqual(s.fieldEvidence.garden.environments,{},'다른 땅에 붙인 그림표는 남지 않는다');assert.equal(u.fieldMission.gardenMiss,'meadow');
+ // 12-26: the wrong tag locks the cards until it rains once more (the cloud lights up); no count, no wait.
+ drop('environment:water','environment:pond');assert.deepEqual(s.fieldEvidence.garden.environments,{},'잠긴 동안에는 맞는 자리도 받지 않는다');
+ assert.match(renderFieldMission(s,u),/garden-cloud-btn look-here/);assert.match(renderFieldMission(s,u),/aria-disabled="true"[^>]*data-action="field-select"/);
+ act('field-garden-ground');assert.doesNotMatch(renderFieldMission(s,u),/look-here|choice-dim/,'비를 다시 보면 열린다');
  drop('environment:water','environment:pond');drop('environment:grass','environment:meadow');
  assert.doesNotMatch(renderFieldMission(s,u),/물가|들판|건조한 곳/,'하나라도 남으면 이름은 아직이다');
  drop('environment:dry','environment:ridge');assert.deepEqual(s.fieldEvidence.garden.environments,{pond:'water',meadow:'grass',ridge:'dry'});
  assert.match(renderFieldMission(s,u),/물가/);
- drop('plant:aloe','plant:pond');assert.deepEqual(s.fieldEvidence.garden.plants,{},'맞지 않는 땅에는 심기지 않는다');assert.equal(u.fieldMission.gardenMiss,'pond');
+ act('field-stage','1');drop('plant:aloe','plant:pond');assert.deepEqual(s.fieldEvidence.garden.plants,{},'맞지 않는 땅에는 심기지 않는다');assert.equal(u.fieldMission.gardenMiss,'pond');
+ assert.doesNotMatch(fieldFeedback(u).text,/물이 고인|스며든 흙|흘러가 버려/,'틀린 뒤의 말이 답할 땅을 알려 주지 않는다');
+ assert.match(renderFieldMission(s,u),/look-here" data-action="field-look" data-id="bed:pond"/,'잘못 심은 땅이 빛난다');
+ drop('plant:hyacinth','plant:pond');assert.deepEqual(s.fieldEvidence.garden.plants,{},'잠긴 동안에는 맞는 자리도 받지 않는다');
+ act('field-look','bed:pond');assert.match(fieldFeedback(u).text,/물가: 빗물이 고여 있어/);
  for(const [plant,z] of [['hyacinth','pond'],['cherry','meadow'],['aloe','ridge']])drop('plant:'+plant,'plant:'+z);
  assert.equal(fieldMissionReady(s,3),false);act('field-garden-rain');assert.equal(fieldMissionReady(s,3),true);
  drop('plant:aloe','plant:meadow');assert.equal(fieldMissionReady(s,3),true,'틀린 자리는 거절되어 시험 결과가 그대로다');

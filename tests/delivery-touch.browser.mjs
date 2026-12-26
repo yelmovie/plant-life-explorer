@@ -76,7 +76,9 @@ try{
  await stage(1);check(await page.locator('text=큰 톱니').count()===0,'1장: no "큰 톱니" wording on the sorting screen');
  await tap('[data-swipe-bin="no"]');await field(`e.leaves.edge.maple==='no'`);
  check(/가장자리/.test(await page.locator('.guide-bubble').innerText())&&await page.locator('[data-swipe-top][data-swipe-card="maple"]').count()===1,'1장: wrong basket gives an edge clue and the card stays for a retry');
- await page.waitForTimeout(400);
+ // 12-26: the baskets wait; one tap on the lit card shows its edge bigger and opens them.
+ check(await page.locator('[data-swipe-locked] .swipe-bin.choice-dim').count()===2&&await page.locator('[data-swipe-top].look-here').count()===1,'1장: after a wrong basket the baskets wait and the card lights up');
+ await page.waitForTimeout(400);await tap('[data-swipe-top].look-here');await page.locator('[data-swipe-top].looked').waitFor();
  for(const p of ['maple','pine','camellia']){await page.locator(`[data-swipe-top][data-swipe-card="${p}"]`).waitFor();const bin=page.locator(`[data-swipe-bin="${p==='pine'?'no':'yes'}"]`);
   if(p==='pine'){await bin.tap();await bin.tap();}else await bin.tap();await field(`e.leaves.edge.${p}==='${p==='pine'?'no':'yes'}'`);}
  check((await saved()).fieldEvidence.leaves.edge.camellia==='yes','1장: a fast double tap throws one card only');
@@ -120,6 +122,8 @@ try{
  await enter(3);await act('field-garden-ground');for(const [env,z] of [['water','pond'],['grass','meadow'],['dry','ridge']]){await tap(`[data-field-item="environment:${env}"]`);await tap(`[data-field-drop="environment:${z}"]`);}await field(`e.garden.environments.ridge==='dry'`);
  await stage(1);await tap('[data-field-item="plant:hyacinth"]');await tap('[data-field-drop="plant:ridge"]');
  check(Object.keys((await saved()).fieldEvidence.garden.plants).length===0,'4장: a wrong bed refuses the plant without penalty');
+ check(await page.locator('.field-mission .look-here[data-id="bed:ridge"]').count()===1&&await page.locator('[data-field-item="plant:hyacinth"].choice-dim').count()===1,'4장: the plant cards wait and the wrong bed lights up');
+ await tap('.field-mission .look-here');check(/빗물/.test(await page.locator('.guide-bubble').innerText()),'4장: one tap on the lit bed shows what the rain did there');
  for(const [p,z] of [['hyacinth','pond'],['cherry','meadow'],['aloe','ridge']]){await tap(`[data-field-item="plant:${p}"]`);await tap(`[data-field-drop="plant:${z}"]`);}
  await stage(2);await act('field-garden-rain');await explore();
  check((await saved()).page===6&&await page.locator('.garden-frame[data-spatial="garden"]').count()===1,'4장: field garden opens the terrain and planting workbench');
@@ -151,12 +155,16 @@ try{
  for(const [k,n] of [['lotus:open',2],['plain:flap',3],['lotus:flap',4]]){await tap(`[data-action="field-bag-try"][data-id="${k}"]`);await field(`e.bag.tests.length===${n}`);}
  check((await saved()).fieldEvidence.bag.tests.map(t=>t.notebookDry).join()==='false,false,false,true','5장: one tap per bag card rains on that bag by itself');
  await explore();check(await page.locator('.cloud-bag').count()===2,'5장: the review starts with the lotus-only and cover-only bags');
- for(const id of ['lotus:opening','cover:cloth','both:opening','both:cloth'])await act('bag-cloud',id);
+ for(const id of ['lotus:opening','cover:cloth'])await act('bag-cloud',id);
+ // 12-26: tags first. The first tag on the first bag is wrong: the tags wait until that bag gets rain again.
+ await act('bag-tag-pick','cloth');await act('bag-tag','lotus');check(await page.locator('.cloud-bag[data-cloud-bag="lotus"] .cloud-bag-pic.look-here').count()===1&&await page.locator('.bag-tag-chip.choice-dim').count()===2,'5장: a wrong tag lights the bag and the tags wait');
+ await act('bag-cloud','lotus:cloth');for(const [t,b] of [['opening','lotus'],['cloth','cover']]){await act('bag-tag-pick',t);await act('bag-tag',b);}
+ for(const id of ['both:opening','both:cloth'])await act('bag-cloud',id);
  check(await page.locator('.bag-review-board .field-review-result').count()===1,'5장: the cloud play over the weak spots finishes the review');
  await complete(4);
 
  // Final record → ending, then refresh keeps progress and the garden layout.
- await act('report');await act('start-final');await act('final-habitat','water');await act('final-habitat','dry');await act('power-core');await page.locator('[data-story-action="exit"]').tap();
+ await act('report');await act('start-final');await act('final-habitat','water');check(await page.locator('[data-action="final-habitat"].choice-dim').count()===3,'끝: a wrong land dims the three lands');await act('final-look');await act('final-habitat','dry');await act('power-core');await page.locator('[data-story-action="exit"]').tap();
  const end=await saved();check(end.finished===true,'Ending reached by touch only');
  await page.reload();const after=await saved();report.gardenAfter={before:gardenBefore,after:after.garden,pick:after.gardenReview?.plant,finished:after.finished,screen:after.screen};check(after.finished&&['hyacinth','cherry','aloe'].every(k=>after.garden[k]===gardenBefore[k])&&after.gardenReview?.plant==='aloe','Refresh keeps the ending, garden layout and pick');
  const toasts=await page.evaluate(()=>window.__toasts);report.toasts=toasts;

@@ -1383,4 +1383,12 @@ body dialog .dialog-actions:has([data-action="challenge-start"]) > .btn { flex: 
 #app .cloud-bag.dry .cloud-note b { color: #245339; background: #e5efd6; }
 #app .cloud-note .cloud-wait { color: #5f6e52; }
 #app .cloud-note-lines { display: grid; gap: 4px; }
+/* 12-26: the two tags (rain in at the mouth / soaked into the cloth) and the place on each one-part bag they go. */
+#app .bag-tags { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+#app .bag-tag-chip { min-height: 48px; padding: 8px 16px; font-size: 18px; touch-action: none; }
+/* The tag sits beside the bag's name, above the picture, so the guide talk at the bottom never covers it. */
+#app .cloud-bag-head { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; }
+#app .bag-tag-drop { min-height: 44px; padding: 4px 14px; font-size: 17px; border-style: dashed; }
+#app .bag-tag-placed { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 12px; border-radius: 10px; background: #fff4d6; color: #6b4a1c; font-size: 17px; }
+#app .final-cactus-look { display: block; width: 100%; padding: 0; border: 0; background: none; }
 @media (prefers-reduced-motion: reduce) { #app .cloud-rain { animation: none; } }

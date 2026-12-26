@@ -29,6 +29,7 @@ test('확대 관찰과 두 분류를 차례대로 해야 은행잎의 새 짝을
  learningAction(s,u,'leaf-sort','narrow:grass:yes');assert.deepEqual(s.groupsByRule.narrow,{});
  learningAction(s,u,'leaf-partner','cherry');assert.equal(s.leafPartner,'');
  learningAction(s,u,'leaf-sort','edge:cherry:no');assert.deepEqual(s.groupsByRule.edge,{});
+ assert.match(learningAction(s,u,'leaf-sort','edge:cherry:yes'),/빛나는 곳/,'틀린 뒤에는 고른 잎을 다시 봐야 나눌 수 있다');learningAction(s,u,'look-again');
  sortLeaves(s,u,'edge');
  learningAction(s,u,'leaf-partner','cherry');assert.equal(s.leafPartner,'');
  sortLeaves(s,u,'narrow');

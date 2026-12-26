@@ -152,6 +152,8 @@ try{
     // 2: flick cards; the first flick goes to the wrong basket and must be explained.
     await stage(1);assert.equal(await flickCard('no'),'maple');
     result.wrongFeedback=await wrongFeedback('가장자리를 바구니');assert.equal(await ready(0),false);
+    // 12-26: the baskets wait until the lit card is tapped (its edge shown bigger).
+    await tap('[data-swipe-top].look-here');await page.locator('[data-swipe-top].looked').waitFor();
     for(const leaf of ['maple','pine','camellia']){
      await page.locator(`[data-swipe-top][data-swipe-card="${leaf}"]`).waitFor();assert.equal(await flickCard(leaf==='pine'?'no':'yes'),leaf);
      await until(e=>e.leaves.edge[leaf]===(leaf==='pine'?'no':'yes'),'edge sort '+leaf);
@@ -200,7 +202,8 @@ try{
     await cloudTap();for(const [env,zone] of [['water','pond'],['grass','meadow'],['dry','ridge']]){await page.locator(`[data-field-item="environment:${env}"]`).waitFor();await dragPlant(env,zone,'environment');}
     await until(e=>e.garden.environments.pond==='water'&&e.garden.environments.meadow==='grass'&&e.garden.environments.ridge==='dry','environments');
     // 2: a drag onto the wrong bed is refused with a clue; drag the right one, keyboard for the other two.
-    await stage(1);await dragPlant('hyacinth','ridge');result.wrongFeedback=await wrongFeedback('물이 고인 곳을 찾아 봐');assert.deepEqual((await evidence()).garden.plants,{});
+    await stage(1);await dragPlant('hyacinth','ridge');result.wrongFeedback=await wrongFeedback('잎자루 속 공기');assert.deepEqual((await evidence()).garden.plants,{});
+    await tap('.field-mission .look-here[data-id="bed:ridge"]');await page.locator('.field-mission .look-here').waitFor({state:'detached'});
     await dragPlant('hyacinth','pond');await until(e=>e.garden.plants.hyacinth==='pond','hyacinth planted');
     for(const [plant,z] of [['cherry','meadow'],['aloe','ridge']])await keyboardPlace('plant:'+plant,'plant:'+z);
     // 3: one cloud tap rains on the planted garden.

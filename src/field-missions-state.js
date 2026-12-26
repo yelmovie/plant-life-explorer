@@ -24,7 +24,8 @@ export const FIELD_ZONES=['pond','meadow','ridge'];
 export const FIELD_ENV={pond:'water',meadow:'grass',ridge:'dry'};
 export const FIELD_PLANTS={hyacinth:'water',cherry:'grass',aloe:'dry'};
 const FLOAT_RESULT={air:'float',solid:'sink'};
-const GARDEN_CLUE={hyacinth:'부레옥잠은 잎자루 속 공기로 물에 떠서 살아. 물이 고인 곳을 찾아 봐.',cherry:'벚나무는 땅속 뿌리로 흙의 물을 빨아들여. 빗물이 스며든 흙을 찾아 봐.',aloe:'알로에는 두꺼운 잎에 물을 저장해. 빗물이 흘러가 버려 금방 마르는 땅을 찾아 봐.'};
+// 12-26: the clue names the plant's trait only, not the bed to pick (the field lock then lights the bed to look at again).
+const GARDEN_CLUE={hyacinth:'부레옥잠은 잎자루 속 공기로 물에 떠서 살아.',cherry:'벚나무는 땅속 뿌리로 흙의 물을 빨아들여.',aloe:'알로에는 두꺼운 잎에 물을 저장해.'};
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const unique=(v,allowed)=>[...new Set(Array.isArray(v)?v.filter(x=>allowed.includes(x)):[])];
 const map=(v,keys,values)=>Object.fromEntries(keys.filter(k=>values.includes(obj(v)[k])).map(k=>[k,v[k]]));
@@ -125,7 +126,7 @@ function applyFieldActionCore(state,ui,action,id=''){
   const p=FIELD_LEAVES.find(p=>p.id===b);if(!p||a!=='edge'||!['yes','no'].includes(c))return '';
   if(!fieldSteps(e,0)[0])return feedback(u,leafScansLeft(e).length?`먼저 남은 ${leafScansLeft(e).length}곳을 돋보기로 살펴봐.`:'먼저 기준을 골라 두 잎을 비교해 봐.');
   e.leaves.edge[b]=c;u.selected='';const ok=c===(p.edge?'yes':'no');
-  if(!ok)return feedback(u,'리피: 잎을 다시 골라 가장자리를 바구니의 설명과 비교해 봐.');
+  if(!ok){u.leafMiss=b;return feedback(u,'리피: 그 잎의 가장자리를 바구니의 설명과 다시 비교해 봐.');}
   const left=FIELD_LEAVES.filter(q=>e.leaves.edge[q.id]!==(q.edge?'yes':'no')).length;
   return feedback(u,left?`✓ ${p.name} · ${c==='yes'?'톱니 있음':'톱니 없음'}. 남은 카드 ${left}장.`:'✓ 톱니 기준으로 다 나눴어! 이제 다른 잎들의 모양을 비교하러 가자.',true);
  }

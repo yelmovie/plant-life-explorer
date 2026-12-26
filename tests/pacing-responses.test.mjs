@@ -16,7 +16,7 @@ function setup(){
 test('여섯 곳을 보고 두 잎을 비교한 뒤의 분류는 첫 오답과 수정이 기록된다',()=>{
  const {s,act,observe}=setup();observe();
  for(const [plant,wrong,right] of [['pine','yes','no'],['camellia','no','yes']]){
-  act('field-sort',`edge:${plant}:${wrong}`);act('field-sort',`edge:${plant}:${right}`);
+  act('field-sort',`edge:${plant}:${wrong}`);act('field-look','leaf:'+plant);act('field-sort',`edge:${plant}:${right}`);
   const record=s.learningRecords[0].responses[`field:sort:edge:${plant}`];
   assert.equal(record.first,wrong==='yes'?'톱니 있음':'톱니 없음');
   assert.equal(record.last,right==='yes'?'톱니 있음':'톱니 없음');
@@ -43,7 +43,7 @@ test('필수 관찰 전이나 무효 분류 입력은 이전 피드백이 있어
 
 test('은행잎 새 짝의 첫 선택과 고친 선택이 남고 맞춘 뒤에는 기록이 바뀌지 않는다',()=>{
  const s=freshState(),u={};learningAction(s,u,'leaf-zoom','large');s.page=1;
- learningAction(s,u,'leaf-sort','edge:ginkgo:yes');
+ learningAction(s,u,'leaf-sort','edge:ginkgo:yes');learningAction(s,u,'look-again');
  sortLeaves(s,u,'edge');sortLeaves(s,u,'narrow');
  const sort=s.learningRecords[0].responses['core:leaf-sort:edge:ginkgo'];
  assert.equal(sort.first,'톱니가 있어');assert.equal(sort.last,'톱니가 없어');assert.equal(sort.wrong,1);

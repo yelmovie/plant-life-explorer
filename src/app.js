@@ -4,6 +4,7 @@ import {characterDialogueMarkup,mountCharacterDialogue} from './character-dialog
 import {installVoiceLines,speakActivityGuide,speakDialog,speakEnding,villainLineOn,stopVoice} from './voice-lines.js';
 import {duckMusic,stopFeedback} from './audio.js';
 import {recordHint,recordResponse} from './learning-records.js';
+import {createChoiceLock} from './choice-lock.js';
 import {carryFieldEvidence} from './field-bridge.js';
 import {QUESTS} from './inquiry.js';
 import {mountSpatialSafely,SPATIAL_FAIL} from './runtime-support.js';
@@ -354,7 +355,10 @@ async function action(a,id,el){
  case 'report':dialog.close();if(!state.adminUnlocked&&evidenceCount(state)!==5){toast('먼저 다섯 가지 연구 증거를 모아 줘.');return;}nav('report');return;
  case 'start-final':nav('final');return;
  case 'final-classify':state.finalChecks.classification=id==='yes';playAnswer(id==='yes');if(id!=='yes')toast('새 표본의 잎도 가늘고 길어. 우리가 정한 기준과 비교해 봐.');break;
- case 'final-habitat':ui.finalFeedback=id==='dry'?'물을 저장하는 줄기와 물이 부족한 환경을 연결했어.':'물을 저장하는 특징은 물이 부족한 환경과 어떻게 관련될까?';recordResponse(state,3,'final:habitat',HABITATS[id]||id,id==='dry','새 상황 · 선인장이 사는 곳','application');state.finalChecks.habitat=id==='dry';break;
+ case 'final-habitat':if(ui.finalLock?.locked)return;ui.finalFeedback=id==='dry'?'물을 저장하는 줄기와 물이 부족한 환경을 연결했어.':'물을 저장하는 줄기는 어떤 곳에서 쓸모 있을까? 빛나는 선인장을 톡 눌러 줄기를 다시 봐.';recordResponse(state,3,'final:habitat',HABITATS[id]||id,id==='dry','새 상황 · 선인장이 사는 곳','application');state.finalChecks.habitat=id==='dry';
+  // 12-26: a wrong place locks the three lands (no count, no wait); pressing the cactus again opens them.
+  if(id!=='dry'&&HABITATS[id]){ui.finalLock=createChoiceLock({pick:['final-habitat'],look:['final-look']});ui.finalLock.press('final-habitat',{missed:true});}break;
+ case 'final-look':if(ui.finalLock?.press('final-look')==='open'){ui.finalLock=null;ui.finalFeedback='선인장은 두꺼운 줄기에 물을 저장해 두고 오래 써. 이제 다시 골라 봐.';}break;
  case 'final-garden':state.finalChecks.garden=pageReady(state,7);if(!state.finalChecks.garden){modal('정원의 환경을 다시 확인하자','<p>바뀐 지형이나 식물 위치가 있어. 정원으로 돌아가 배치와 근거를 확인해 줘.</p>',btn('정원 확인하기','repair-garden','primary'));return;}toast('물가·들판·건조 구역의 식물 배치를 확인했어!');break;
  case 'repair-garden':dialog.close();startPage(state.gardenFromField?6:7);return;
  case 'final-invention':state.finalChecks.invention=id==='right'&&testValid(state);playAnswer(id==='right');if(id==='wrong')toast('가방의 열린 입구는 표면을 바꿔도 막히지 않아. 덮개가 필요해.');else if(!testValid(state)){modal('현재 설계를 다시 시험하자','<p>설계가 시험 뒤 바뀌었어. 지금 가방으로 시험을 완료해 줘.</p>',btn('테스트센터로','repair-test','primary'));return;}break;
@@ -372,6 +376,7 @@ document.addEventListener('input',e=>{if(e.target.id==='music-volume'){setMusicV
 // Mouse, pen and fingers share one card drag onto [data-drop] (native HTML drag ignores fingers on many tablets).
 installCardDrag((id,el,at)=>{
  if(id==='cloud'){if(el.isConnected&&el.dataset.drop==='bag-spot')action('bag-cloud',el.dataset.id,el);return;}
+ if(id.startsWith('tag:')){if(el.isConnected&&el.dataset.drop==='bag-tag')action('bag-tag',`${el.dataset.id}:${id.slice(4)}`,el);return;}
  if(id.startsWith('leaf:')){
   if(!el.isConnected||el.dataset.drop!=='group')return;
   const [rule,group]=el.dataset.id.split(':');
