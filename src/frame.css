@@ -1395,3 +1395,9 @@ body dialog .dialog-actions:has([data-action="challenge-start"]) > .btn { flex: 
 #app .bag-tag-placed { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 12px; border-radius: 10px; background: #fff4d6; color: #6b4a1c; font-size: 17px; }
 #app .final-cactus-look { display: block; width: 100%; padding: 0; border: 0; background: none; }
 @media (prefers-reduced-motion: reduce) { #app .cloud-rain { animation: none; } }
+
+/* 12-26 hand check: a resting palm that drifts must not start a page pan, which cuts off the finger that is dragging.
+   A landscape activity never scrolls as a page; panes with their own scroll still pan. */
+@media (min-width: 901px) and (orientation: landscape) and (min-height: 621px) {
+  body:not(.large-text) #app .exploration-activity { touch-action: pinch-zoom; }
+}

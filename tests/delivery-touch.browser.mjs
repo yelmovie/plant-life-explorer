@@ -41,6 +41,11 @@ async function twoFinger(from,to,other){const mid=async s=>{const b=await page.l
  await t('touchStart',[{id:1,x:a[0],y:a[1]}]);for(const [x,y] of path.slice(1,8)){await t('touchMove',[{id:1,x,y}]);await page.waitForTimeout(16);}
  const [x,y]=path[7];await t('touchStart',[{id:1,x,y},{id:2,x:c[0],y:c[1]}]);await page.waitForTimeout(60);await t('touchEnd',[{id:2,x:c[0],y:c[1]}]);await page.waitForTimeout(60);
  await t('touchMove',[{id:1,x:b[0],y:b[1]}]);await page.waitForTimeout(60);await t('touchEnd',[]);}
+// 12-26: a palm rests at the left edge and drifts 28px before another finger drags; the browser must not read it as a page pan and cut the drag off.
+async function palmDrag(from,to){const mid=async s=>{const b=await page.locator(s).first().boundingBox();return [b.x+b.width/2,b.y+b.height/2];},a=await mid(from),b=await mid(to),t=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+ await t('touchStart',[{id:2,x:8,y:420}]);for(let i=1;i<=8;i++){await t('touchMove',[{id:2,x:8+3.5*i,y:420-3.5*i}]);await page.waitForTimeout(20);}
+ const palm={id:2,x:36,y:392};await t('touchStart',[palm,{id:1,x:a[0],y:a[1]}]);for(const [x,y] of line(a,b,10).slice(1)){await t('touchMove',[palm,{id:1,x,y}]);await page.waitForTimeout(16);}
+ await t('touchEnd',[palm]);await page.waitForTimeout(60);await t('touchEnd',[]);}
 const snap=name=>page.screenshot({path:fileURLToPath(new URL(name+'.png',output))});
 // Buttons stay inside the dialog and the screen; only the body scrolls, and it keeps room to read.
 async function dialogFits(label){
@@ -136,7 +141,8 @@ try{
  await page.evaluate(()=>removeEventListener('click',window.noClick,true));
  await twoFinger('[data-field-item="plant:aloe"]','[data-field-drop="plant:ridge"]','[data-field-item="plant:cherry"]');await field(`e.garden.plants.aloe==='ridge'`);
  check(await page.locator('.field-drag-ghost').count()===0,'4장: a second finger mid-drag neither drops the card nor leaves its picture behind');
- for(const [p,z] of [['hyacinth','pond'],['cherry','meadow']]){await tap(`[data-field-item="plant:${p}"]`);await tap(`[data-field-drop="plant:${z}"]`);}
+ await palmDrag('[data-field-item="plant:hyacinth"]','[data-field-drop="plant:pond"]');await field(`e.garden.plants.hyacinth==='pond'`);
+ await tap('[data-field-item="plant:cherry"]');await tap('[data-field-drop="plant:meadow"]');
  await stage(2);await act('field-garden-rain');await explore();
  check((await saved()).page===6&&await page.locator('.garden-frame[data-spatial="garden"]').count()===1,'4장: field garden opens the terrain and planting workbench');
  await act('complete',undefined,'.learning-footer ');
