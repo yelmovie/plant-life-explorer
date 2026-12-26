@@ -98,6 +98,7 @@ addEventListener('popstate',async()=>{if(backPopSkip){backPopSkip=false;return;}
 // 저장하지 않는다(교사 미리보기와 같은 방식). 끝나면 원래 기록으로 돌아가 결과(시도 수·성공)만 남긴다.
 const FIELD_PART=['leaves','seasons','float','garden','bag'];
 // A record swapped in during a challenge (기록 지우기, 복구) drops the challenge first: render() would otherwise end it and put the kept record back.
+// The teacher preview ends a running challenge before it sets the student's record aside, so the preview never holds a challenge copy.
 function startChallenge(m){if(!missionDone(state,m)||studentState!==null||challenge!==null)return;dialog.close();cancelTest();const real=state,s=structuredClone(state),part=FIELD_PART[m];s.fieldEvidence={...s.fieldEvidence,[part]:normalizeFieldEvidence(null)[part]};s.learningRecords[m]={known:true,hints:0,responses:{}};s.completed[m*2]=false;s.completed[m*2+1]=false;s.journeyRequired[m]=true;challenge={m,real,locks:takeLocks()};state=s;ui.challengeGoal=CHALLENGE_GOAL;startPage(m*2);toast(`도전: ${CHALLENGE_GOAL}!`);}
 function endChallenge(finished){const {m,real,locks}=challenge,score=challengeScore(state.learningRecords[m]),leftTo=state.screen;challenge=null;state=real;takeLocks();Object.assign(ui,locks);delete ui.challengeGoal;
  if(!finished){state.screen=leftTo==='activity'?'map':leftTo;save();return;}
@@ -306,7 +307,7 @@ async function action(a,id,el){
  case 'voice-toggle':setVoice(!isVoiceOn());playClick();render();settings();return;
  case 'intro-replay':intro(true);return;
  case 'outro-replay':showStory('outro');return;
- case 'admin-unlock':state.adminUnlocked=!state.adminUnlocked;if(state.adminUnlocked){studentState=structuredClone({...state,adminUnlocked:false});studentMapDistance=ui.mapDistance;studentLocks=takeLocks();}else if(studentState!==null){state=restoreState(JSON.stringify(studentState));studentState=null;ui.mapDistance=studentMapDistance;takeLocks();Object.assign(ui,studentLocks);}save();render();if(dialog.open)settings();toast(state.adminUnlocked?'교사용 미리보기 · 학생 기록에 반영되지 않아요.':'학생의 원래 진행으로 돌아왔어요.');return;
+ case 'admin-unlock':state.adminUnlocked=!state.adminUnlocked;if(state.adminUnlocked){if(challenge!==null){endChallenge(false);state.adminUnlocked=true;}studentState=structuredClone({...state,adminUnlocked:false});studentMapDistance=ui.mapDistance;studentLocks=takeLocks();}else if(studentState!==null){state=restoreState(JSON.stringify(studentState));studentState=null;ui.mapDistance=studentMapDistance;takeLocks();Object.assign(ui,studentLocks);}save();render();if(dialog.open)settings();toast(state.adminUnlocked?'교사용 미리보기 · 학생 기록에 반영되지 않아요.':'학생의 원래 진행으로 돌아왔어요.');return;
  case 'offline-prep':prepareOffline();return;
  case 'admin-next':if(state.adminUnlocked)openRoute(PAGE_ROUTES[routeIndex(state)+1]);return;
  case 'map':ui.map=Math.min(4,Math.floor(state.page/2));nav('map');return;
