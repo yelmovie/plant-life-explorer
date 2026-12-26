@@ -27,11 +27,13 @@ import {playClick,playReward,isSoundOn,setSound,soundStored,hasMusic,isMusicOn,s
 import {TEXT,appInfoSection,studentSection,teacherSection,noticeSection} from './settings-content.js';
 import {playStory} from './story.js';
 import {installCardDrag} from './card-drag.js';
+import {bindFingerTaps} from './finger-taps.js';
 import {notebookEntry,NOTE_QUIZZES} from './research-notebook.js';
 
 const app=document.querySelector('#app'),dialog=document.querySelector('#dialog');
 let dialogueCleanup=()=>{},dialogueFocus=null;
 installVoiceLines(dialog);
+bindFingerTaps(window);
 let challenge=null;
 let state=freshState(),saveFailed=false,studentState=null,studentMapDistance,studentLocks,mapController,fieldCleanup,guideCleanup;
 const saveStore=createSaveStore({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},navigator.locks,updateSaveStatus);

@@ -241,6 +241,8 @@ export function mountSpatial(host,s,u,send,paint){
   return o&&!tiles.includes(o)?tiles.find(t=>t.userData.cell===o.userData.cell):o;};
  // The garden tile under a screen point; nothing when the point is off the canvas or the picture view is shown.
  const cellUnder=(x,y,tilesOnly)=>{const r=canvas.getBoundingClientRect();if(flat||x<r.left||x>r.right||y<r.top||y>r.bottom)return;return hit({clientX:x,clientY:y},tilesOnly)?.userData.cell;};
+ // A card let go just off the soil (up to 28px) still means the nearest tile.
+ const cellNear=(x,y)=>{let cell=cellUnder(x,y);for(const d of [14,28])for(let a=0;a<8&&cell===undefined;a++)cell=cellUnder(x+d*Math.cos(a*Math.PI/4),y+d*Math.sin(a*Math.PI/4));return cell;};
  function setCamera(){
   let gardenPoints;
   if(kind==='garden'){
@@ -304,13 +306,13 @@ export function mountSpatial(host,s,u,send,paint){
  // Only the drop tile changes, so crossing the garden on the way never paints by accident.
  let overCell;
  const dragOver=(id,x,y)=>{
-  const cell=x===null?undefined:cellUnder(x,y);if(cell===overCell)return;overCell=cell;
+  const cell=x===null?undefined:cellNear(x,y);if(cell===overCell)return;overCell=cell;
   gardenSurface.update(s.terrain);showMarker(cell);
   if(cell!==undefined&&id.startsWith('terrain:')&&!plantOn(cell))gardenSurface.preview(cell,id.slice(8));
   draw();
  };
  const dragEnd=()=>{overCell=undefined;showMarker();gardenSurface?.update(s.terrain);draw();};
- if(kind==='garden')activeGarden={host,cellAt:cellUnder,dragOver,dragEnd,update:(nextState,nextUi)=>{
+ if(kind==='garden')activeGarden={host,cellAt:cellNear,dragOver,dragEnd,update:(nextState,nextUi)=>{
   s=nextState;u=nextUi;
   // Picking another brush, plant or page means building again, so leave look-around mode.
   if(gardenTool()!==tool){tool=gardenTool();view.mode='edit';views.set(kind,view);}

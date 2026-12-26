@@ -129,7 +129,12 @@ try{
  await complete(2);
 
  // 4장: card → bed taps, then a plant → reason connection on the student's garden.
- await enter(3);await act('field-garden-ground');for(const [env,z] of [['water','pond'],['grass','meadow'],['dry','ridge']]){await tap(`[data-field-item="environment:${env}"]`);await tap(`[data-field-drop="environment:${z}"]`);}await field(`e.garden.environments.ridge==='dry'`);
+ await enter(3);await act('field-garden-ground');for(const [env,z] of [['water','pond'],['grass','meadow']]){await tap(`[data-field-item="environment:${env}"]`);await tap(`[data-field-drop="environment:${z}"]`);}await field(`e.garden.environments.meadow==='grass'`);
+ // 2027-01: Escape puts the card back wherever the focus is, and a card let go just outside the bed still lands in it.
+ {const b=await page.locator('[data-field-item="environment:dry"]').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2,r=await page.locator('[data-field-drop="environment:ridge"]').boundingBox();
+  await page.evaluate(()=>document.activeElement?.blur());await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+30,y+30,{steps:4});check(await page.locator('.field-drag-ghost').count()===1,'4장: a dragged tag follows the hand');
+  await page.keyboard.press('Escape');check(await page.locator('.field-drag-ghost').count()===0,'4장: Escape drops the picture of the dragged tag with the focus outside the garden');await page.mouse.up();
+  await touch(line([x,y],[r.x+r.width+22,r.y+r.height/2],12));await field(`e.garden.environments.ridge==='dry'`);check(true,'4장: a tag let go 22px outside the bed still lands');}
  await stage(1);await tap('[data-field-item="plant:hyacinth"]');await tap('[data-field-drop="plant:ridge"]');
  check(Object.keys((await saved()).fieldEvidence.garden.plants).length===0,'4장: a wrong bed refuses the plant without penalty');
  check(await page.locator('.field-mission .look-here[data-id="bed:ridge"]').count()===1&&await page.locator('[data-field-item="plant:hyacinth"].choice-dim').count()===1,'4장: the plant cards wait and the wrong bed lights up');
