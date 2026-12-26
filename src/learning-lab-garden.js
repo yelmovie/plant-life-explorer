@@ -123,7 +123,7 @@ export function mountGardenReviewLink(board,onAction){
  };
  const movedEnough=e=>Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=(e.pointerType==='mouse'?6:10);
  board.addEventListener('pointerdown',e=>{
-  if(drag||e.isPrimary===false||e.button!==0)return;
+  if(drag||e.button!==0)return;
   suppressClick=false;
   const plant=e.target.closest(source);
   if(!plant)return;

@@ -323,7 +323,7 @@ dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; backgro
   }
   #app .activity-4 .lab-dock :is(.prediction, .reason-cards) { grid-template-columns: minmax(0, 1fr); }
   #app .activity-4 .lab-dock .center .btn { width: 100%; }
-  #app .activity-4 .lab-dock .rule-result { width: auto; padding: 0; background: none; }
+  #app .activity-4 .lab-dock .rule-result { width: auto; }
 }
 @media (max-width: 900px), (orientation: portrait) {
   #app .activity-4 .experiment-stage[data-spatial] {

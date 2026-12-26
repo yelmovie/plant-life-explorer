@@ -36,6 +36,11 @@ const keysOn=()=>keys(true);
 const panel=(attr,v)=>tap(`.keys-panel [${attr}="${v}"]`);
 async function touch(points,gap=16){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:points[0][0],y:points[0][1]}]});for(const [x,y] of points.slice(1)){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]});await page.waitForTimeout(gap);}await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
 const line=([x0,y0],[x1,y1],n)=>Array.from({length:n+1},(_,i)=>[x0+(x1-x0)*i/n,y0+(y1-y0)*i/n]);
+// 12-26 hand check: a second finger tapping another card mid-drag must not steal or drop the dragged card.
+async function twoFinger(from,to,other){const mid=async s=>{const b=await page.locator(s).first().boundingBox();return [b.x+b.width/2,b.y+b.height/2];},a=await mid(from),b=await mid(to),c=await mid(other),t=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints}),path=line(a,b,10);
+ await t('touchStart',[{id:1,x:a[0],y:a[1]}]);for(const [x,y] of path.slice(1,8)){await t('touchMove',[{id:1,x,y}]);await page.waitForTimeout(16);}
+ const [x,y]=path[7];await t('touchStart',[{id:1,x,y},{id:2,x:c[0],y:c[1]}]);await page.waitForTimeout(60);await t('touchEnd',[{id:2,x:c[0],y:c[1]}]);await page.waitForTimeout(60);
+ await t('touchMove',[{id:1,x:b[0],y:b[1]}]);await page.waitForTimeout(60);await t('touchEnd',[]);}
 const snap=name=>page.screenshot({path:fileURLToPath(new URL(name+'.png',output))});
 // Buttons stay inside the dialog and the screen; only the body scrolls, and it keeps room to read.
 async function dialogFits(label){
@@ -124,7 +129,9 @@ try{
  check(Object.keys((await saved()).fieldEvidence.garden.plants).length===0,'4장: a wrong bed refuses the plant without penalty');
  check(await page.locator('.field-mission .look-here[data-id="bed:ridge"]').count()===1&&await page.locator('[data-field-item="plant:hyacinth"].choice-dim').count()===1,'4장: the plant cards wait and the wrong bed lights up');
  await tap('.field-mission .look-here');check(/빗물/.test(await page.locator('.guide-bubble').innerText()),'4장: one tap on the lit bed shows what the rain did there');
- for(const [p,z] of [['hyacinth','pond'],['cherry','meadow'],['aloe','ridge']]){await tap(`[data-field-item="plant:${p}"]`);await tap(`[data-field-drop="plant:${z}"]`);}
+ await twoFinger('[data-field-item="plant:aloe"]','[data-field-drop="plant:ridge"]','[data-field-item="plant:cherry"]');await field(`e.garden.plants.aloe==='ridge'`);
+ check(await page.locator('.field-drag-ghost').count()===0,'4장: a second finger mid-drag neither drops the card nor leaves its picture behind');
+ for(const [p,z] of [['hyacinth','pond'],['cherry','meadow']]){await tap(`[data-field-item="plant:${p}"]`);await tap(`[data-field-drop="plant:${z}"]`);}
  await stage(2);await act('field-garden-rain');await explore();
  check((await saved()).page===6&&await page.locator('.garden-frame[data-spatial="garden"]').count()===1,'4장: field garden opens the terrain and planting workbench');
  await act('complete',undefined,'.learning-footer ');
