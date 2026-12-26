@@ -283,8 +283,13 @@ const lockOf=u=>fieldLockOf({fieldMission:u});
 
 // One pointer implementation covers mouse, pen and touch; native buttons provide
 // the equivalent select-then-place operation to touch and keyboard users.
+// 12-26: Android Chrome sends no click once a touch slips past about 8dp, so a short release presses the card itself.
+// The browser's own click that may still follow (same spot, within .35s) is dropped here, since a re-render replaces root.
+let echo=null,echoWatched=false;
+const swallowEcho=e=>{if(echo&&e.isTrusted&&performance.now()<echo.until&&Math.hypot(e.clientX-echo.x,e.clientY-echo.y)<30){echo=null;e.preventDefault();e.stopImmediatePropagation();}};
 export function mountFieldInteractions(root,state,ui,onAction){
  if(!root)return ()=>{};
+ if(!echoWatched){echoWatched=true;root.ownerDocument.addEventListener('click',swallowEcho,true);}
  // Button mode: every select-then-place button on the screen goes into one visible panel, since touch users cannot Tab to them.
  if(root.classList.contains('keys-on')){const panel=document.createElement('div');panel.className='keys-panel';panel.setAttribute('role','group');panel.setAttribute('aria-label','버튼으로 하기');root.querySelectorAll('.lens-fallback').forEach(f=>panel.append(...f.childNodes));if(panel.childElementCount)(root.querySelector('.rain-bench > .bag-results')||root).append(panel);}
  let drag=null,ghost=null,blockedClick=false,blockTimer;
@@ -292,9 +297,9 @@ export function mountFieldInteractions(root,state,ui,onAction){
  // 12-26 hand check: a later finger leaves the dragged card alone, and a tap may slip up to 14px.
  const down=event=>{if(drag)return;const el=event.target.closest('[data-field-item]');if(!el||!root.contains(el)||event.button>0||el.getAttribute('aria-disabled')==='true')return;drag={el,item:el.dataset.fieldItem,x:event.clientX,y:event.clientY,pointer:event.pointerId,moved:false};el.setPointerCapture?.(event.pointerId);};
  const move=event=>{if(!drag||event.pointerId!==drag.pointer)return;if(!drag.moved&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<15)return;event.preventDefault();drag.moved=true;if(!ghost){ghost=drag.el.cloneNode(true);ghost.removeAttribute('id');ghost.setAttribute('aria-hidden','true');ghost.classList.add('field-drag-ghost');ghost.style.cssText='position:fixed;pointer-events:none;z-index:40;width:120px;max-height:140px;overflow:hidden;opacity:.9;transform:translate(-50%,-50%);';document.body.append(ghost);}ghost.style.left=event.clientX+'px';ghost.style.top=event.clientY+'px';const over=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-field-drop]');root.querySelectorAll('.field-drag-over').forEach(el=>el.classList.toggle('field-drag-over',el===over));if(over&&root.contains(over))over.classList.add('field-drag-over');};
- const up=event=>{if(!drag||event.pointerId!==drag.pointer)return;const item=drag.item,moved=drag.moved,target=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-field-drop]');clear();if(!moved)return;event.preventDefault();blockedClick=true;clearTimeout(blockTimer);blockTimer=setTimeout(()=>{blockedClick=false;},400);if(target&&root.contains(target))onAction('field-place',`${item}|${target.dataset.fieldDrop}`);};
+ const up=event=>{if(!drag||event.pointerId!==drag.pointer)return;const {el,item}=drag,moved=drag.moved,target=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-field-drop]');clear();if(!moved){if(el.isConnected){el.click();echo={until:performance.now()+350,x:event.clientX,y:event.clientY};}return;}event.preventDefault();blockedClick=true;clearTimeout(blockTimer);blockTimer=setTimeout(()=>{blockedClick=false;},400);if(target&&root.contains(target))onAction('field-place',`${item}|${target.dataset.fieldDrop}`);};
  const click=event=>{if(blockedClick){event.preventDefault();event.stopImmediatePropagation();blockedClick=false;}};
- const cancel=()=>clear();const key=event=>{if(event.key==='Escape'){clear();onAction('field-cancel','');}};
+ const cancel=event=>{if(drag&&event.pointerId===drag.pointer)clear();};const key=event=>{if(event.key==='Escape'){clear();onAction('field-cancel','');}};
  const bench=root.querySelector('[data-lens-bench]'),lensCleanup=bench?mountLens(bench,ui,onAction):null,seasonCleanup=mountSeasonHands(root,onAction),floatCleanup=mountFloatHands(root,ui,onAction),gardenCleanup=mountGardenHands(root,ui,onAction),bagCleanup=mountBagHands(root,ui,onAction);
  const swipeCleanup=mountLeafSwipe(root,ui,onAction);
  root.addEventListener('pointerdown',down);root.addEventListener('pointermove',move,{passive:false});root.addEventListener('pointerup',up);root.addEventListener('pointercancel',cancel);root.addEventListener('click',click,true);root.addEventListener('keydown',key);

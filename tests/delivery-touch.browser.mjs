@@ -129,6 +129,11 @@ try{
  check(Object.keys((await saved()).fieldEvidence.garden.plants).length===0,'4장: a wrong bed refuses the plant without penalty');
  check(await page.locator('.field-mission .look-here[data-id="bed:ridge"]').count()===1&&await page.locator('[data-field-item="plant:hyacinth"].choice-dim').count()===1,'4장: the plant cards wait and the wrong bed lights up');
  await tap('.field-mission .look-here');check(/빗물/.test(await page.locator('.guide-bubble').innerText()),'4장: one tap on the lit bed shows what the rain did there');
+ // 12-26: Android Chrome sends no click after an 8dp slip, so the card must pick on release (the browser's clicks are blocked here).
+ await page.evaluate(()=>{window.noClick=e=>{if(e.isTrusted){e.stopImmediatePropagation();e.preventDefault();}};addEventListener('click',window.noClick,true);});
+ {const b=await page.locator('[data-field-item="plant:aloe"]').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await touch([[x,y],[x+8,y+8]]);await page.waitForTimeout(300);}
+ check(await page.locator('[data-field-item="plant:aloe"][aria-pressed="true"]').count()===1,'4장: a tap that slips 11px picks the card even when the browser sends no click');
+ await page.evaluate(()=>removeEventListener('click',window.noClick,true));
  await twoFinger('[data-field-item="plant:aloe"]','[data-field-drop="plant:ridge"]','[data-field-item="plant:cherry"]');await field(`e.garden.plants.aloe==='ridge'`);
  check(await page.locator('.field-drag-ghost').count()===0,'4장: a second finger mid-drag neither drops the card nor leaves its picture behind');
  for(const [p,z] of [['hyacinth','pond'],['cherry','meadow']]){await tap(`[data-field-item="plant:${p}"]`);await tap(`[data-field-drop="plant:${z}"]`);}
