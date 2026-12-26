@@ -4,13 +4,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {freshState,pageReady,HABITAT_PLANTS,presetTerrain,testDesign} from '../src/model.js';
 import {activityGuide,renderRemaining} from '../src/next-step-guide.js';
-import {learningAction,renderActivity} from '../src/learning.js';
+import {learningAction,renderActivity,choiceLockOf} from '../src/learning.js';
 import {fieldMissionAction} from '../src/field-missions.js';
 
 const open=(page,extra={})=>{const s=freshState();s.screen='activity';s.page=page;return [s,{activityMode:'explore',plant:'cherry',region:'shape',selected:'cherry',undo:[],brush:'water',gardenMode:page===7?'plant':'terrain',...extra}];};
 const html=(s,u)=>renderActivity(s,u,()=>'<div class="garden-grid"></div>');
 // The hand's target must be a control that is really on screen (data-action / class in the rendered page).
-const onScreen=(s,u,guide)=>{const page=html(s,u);const m=guide.target.match(/^(?:\.([\w-]+) )?(?:\[data-action="([^"]+)"\](?:\[data-id="([^"]+)"\])?|\.([\w-]+)(?:\[data-id="([^"]+)"\])?)(?: > p)?$/);assert.ok(m,guide.target);
+const onScreen=(s,u,guide)=>{if(guide.target==='.look-here')return assert.ok(choiceLockOf(s,u),'only a lock points at the lit place');const page=html(s,u);const m=guide.target.match(/^(?:\.([\w-]+) )?(?:\[data-action="([^"]+)"\](?:\[data-id="([^"]+)"\])?|\.([\w-]+)(?:\[data-id="([^"]+)"\])?)(?: > p)?$/);assert.ok(m,guide.target);
  if(m[2])assert.match(page,new RegExp(`data-action="${m[2]}"${m[3]?`[^>]*data-id="${m[3]}"`:''}`),guide.target);else assert.match(page,new RegExp(`class="[^"]*\\b${m[4]}\\b`),guide.target);};
 // The hand never gives the answer away: no choice control is ever its target, and a question line is marked from above ('ask').
 const CHOICE=/data-action="leaf-partner"|season-predict|season-explain|experiment-predict|experiment-answer|data-action="habitat-compare-answer"|garden-answer|garden-pick|test-predict|test-explain/;

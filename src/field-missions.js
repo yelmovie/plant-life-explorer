@@ -18,7 +18,7 @@ const target=(label,id,cls='',attrs='')=>`<button type="button" class="field-tar
 const FIELD_LOCK_NOTE='먼저 빛나는 곳을 다시 봐.';
 export const fieldLockOf=ui=>{const u=ui?.fieldMission,l=u?.lock;return l?.kit.locked&&l.mission===u.mission&&l.stage===u.stage?l:null;};
 const DIM=`aria-disabled="true" data-reason="${FIELD_LOCK_NOTE}"`;
-const LOOK_SAY={'field-place-environment':'빛나는 구름을 톡 눌러 비를 다시 내려 봐.','field-place-plant':'빛나는 땅을 톡 눌러 빗물이 어떻게 됐는지 다시 봐.','field-sort':'빛나는 카드를 톡 눌러 가장자리를 크게 다시 봐.'};
+const LOOK_SAY={'field-place-environment':'빛나는 구름을 톡 눌러 비를 다시 내려 봐.','field-place-plant':'땅 위의 빛나는 돋보기를 톡 눌러 빗물이 어떻게 됐는지 다시 봐.','field-sort':'빛나는 카드를 톡 눌러 가장자리를 크게 다시 봐.'};
 function lockAfterMiss(u,sem){
  const spot=u.success?'':sem==='field-sort'?u.leafMiss:sem in LOOK_SAY?u.gardenMiss:'';if(!spot)return;
  const look=sem==='field-place-environment'?'field-garden-ground':'field-look',kit=createChoiceLock({pick:['field-select',sem],look:[look]});kit.press(sem,{missed:true});
@@ -145,8 +145,8 @@ function garden(e,u,stage){
   const label=named?`<strong>${envNames[env]}</strong><small class="field-zone-name">${RAINED[env]}</small>`:`<strong>${BED[z]}</strong>${env?`<span class="zone-tag">${tagArt(env)}</span>`:`<small class="field-zone-name">${tagging?'그림표를 붙여 줘':'비를 기다리는 땅'}</small>`}`;
   const inner=`<i class="zone-state" data-zone="${z}" data-env="${env||''}" data-plant="${p||''}" hidden></i><span class="zone-ground" aria-hidden="true">${ground}</span><span class="zone-water" aria-hidden="true"></span>${label}${p?plantArt(p)+`<span>${plantNames[p]}</span>`:stage===1?'<span class="field-plant-space">여기에 심기</span>':''}`;
   const cls=`field-garden-zone zone-${z} ${named?'has-env':'bare'} ${tagging?'after-rain':''} ${rained?'rained':''} ${missed===z?'missed':''}`;
-  // The bed a plant was wrongly put on lights up; pressing it reads again what its rain did.
-  if(stage===1&&lock?.spot===z)return `<button type="button" class="field-target ${cls} look-here" data-action="field-look" data-id="bed:${z}">${inner}</button>`;
+  // The bed a plant was wrongly put on stays a picture (planting there again opens nothing); its magnifier reads again what its rain did.
+  if(stage===1&&lock?.spot===z)return `<div class="${cls} look-card"><button type="button" class="look-badge look-here" data-action="field-look" data-id="bed:${z}" aria-label="${named?envNames[env]:BED[z]} 다시 보기">${icon('zoom',26)}</button>${inner}</div>`;
   return stage===1?target(inner,'plant:'+z,cls):tagging&&!env?target(inner,'environment:'+z,cls):`<div class="${cls}">${inner}</div>`;}).join('');
  const tip=u.keys&&stage===1?'식물 카드의 <b>버튼</b>을 고른 다음 알맞은 <b>땅 버튼</b>을 눌러 심어 줘.':tagging?(u.keys?'그림표 <b>버튼</b>을 고른 다음 그 모습이었던 <b>땅 버튼</b>을 눌러 줘.':'빗물이 어떻게 됐는지 <b>그림표</b>를 그 땅에 <b>끌어다 놓아</b> 봐. 톡, 톡 눌러도 돼.'):gardenHint[stage];
  return `<p class="lens-hint season-hint" data-garden-tip><span>${tip}</span></p>${cloud}${cards}<div class="garden-field stage-${stage}" data-garden-field data-stage="${stage}" data-rained="${rained}" data-rain-n="${u.gardenRainN||0}"><div class="field-restoration">${zones}</div></div>`;

@@ -138,7 +138,7 @@ export function activityGuide(s,u={}){
  const target=ready?null:next?.target||null,tip=ready?'다 했어! 아래 버튼을 눌러 봐':next?.tip||'';
  // A wrong reason locks the choices (learning.js choiceLockOf): the hand and the bubble point at the lit place to look at again.
  const lock=!field&&!ready&&u.choiceLock?.page===p&&u.choiceLock.kit?.locked?u.choiceLock:null;
- if(lock)return {field,ready,items,next,left,target:lock.look,tip:lock.lookAction.startsWith('bag-cloud:')?'빛나는 가방에 비를 다시 내려 봐':'빛나는 곳을 눌러 다시 봐',anchor:'mid'};
+ if(lock)return {field,ready,items,next,left,target:'.look-here',tip:lock.lookAction.startsWith('bag-cloud:')?'빛나는 가방에 비를 다시 내려 봐':'빛나는 곳을 눌러 다시 봐',anchor:'mid'};
  // The same for a wrong tag, plant or leaf sort in the field (field-missions.js fieldLockOf).
  if(field&&!ready&&fieldLockOf(u))return {field,ready,items,next,left,target:'.field-mission .look-here',tip:'빛나는 곳을 눌러 다시 봐',anchor:'mid'};
  return {field,ready,items,next,left,target,tip,anchor:next?.anchor||'in'};

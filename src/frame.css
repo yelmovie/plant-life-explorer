@@ -1354,6 +1354,9 @@ body dialog .dialog-actions:has([data-action="challenge-start"]) > .btn { flex: 
 #app .look-here { position: relative; z-index: 2; cursor: pointer; outline: 4px solid #e8a33a; outline-offset: 3px; border-radius: 14px; box-shadow: 0 0 0 10px #f4c56a55; animation: look-here 1.2s ease-in-out infinite; }
 @keyframes look-here { 50% { box-shadow: 0 0 0 16px #f4c56a22; } }
 @media (prefers-reduced-motion: reduce) { #app .look-here { animation: none; } }
+/* 12-26 빛나는 곳이 답 카드(땅) 위면 답을 다시 눌러도 열려 버린다: 카드는 누르지 않는 그림으로 두고 모서리 돋보기만 빛난다. */
+#app .look-card { position: relative; outline: 4px solid #e8a33a; outline-offset: 3px; cursor: default; }
+#app .look-card > .look-badge.look-here { position: absolute; top: 8px; right: 14px; z-index: 3; width: 48px; height: 48px; min-height: 48px; padding: 0; display: grid; place-items: center; border: 3px solid #fff; border-radius: 50%; background: #f6c35c; color: #2f4a22; }
 
 /* 12-25 가방 정리: 비구름을 가방의 입구나 천 위로 옮기면 그 아래에만 비가 온다(끌기, 또는 자리 단추 누르기). */
 #app .cloud-review .cloud-home { display: flex; justify-content: center; min-height: 84px; }

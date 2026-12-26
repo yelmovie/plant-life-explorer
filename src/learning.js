@@ -250,6 +250,13 @@ export function markChoiceLock(main,lock){
  const t=lock&&main?.querySelector(lock.look);if(!t)return;
  // The lit place may itself be a choice (the card picked wrongly): it stays bright and pressable.
  for(const a of lock.pick)main.querySelectorAll(`[data-action="${a}"]`).forEach(b=>{if(b===t)return;b.setAttribute('aria-disabled','true');b.dataset.reason=LOCK_NOTE;b.classList.add('choice-dim');});
+ // 12-26: a lit choice (the card or bed picked wrongly) would open again when that answer is pressed: it stays as a picture that answers nothing, and only its magnifier lights.
+ if(t.dataset.action&&t.dataset.action!==lock.lookAction){
+  const card=document.createElement('div'),name=t.querySelector('b,strong')?.textContent||'';
+  for(const a of t.attributes)if(!/^(type|data-|aria-|role|tabindex)/.test(a.name))card.setAttribute(a.name,a.value);
+  card.classList.add('look-card');card.innerHTML=t.innerHTML+`<button type="button" class="look-badge look-here" data-action="look-again" aria-label="${esc(name)} 다시 보기">${icon('zoom',26)}</button>`;
+  t.replaceWith(card);return;
+ }
  t.classList.add('look-here');if(lock.lookAction!=='look-again')return;
  t.dataset.action='look-again';t.removeAttribute('aria-disabled');
  if(t.tagName!=='BUTTON'){t.setAttribute('role','button');t.tabIndex=0;t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click();}});}
