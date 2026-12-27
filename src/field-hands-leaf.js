@@ -6,6 +6,16 @@
 // touching even on the smallest leaf picture (110px).
 export const LENS_SPOTS={maple:{shape:[[.5,.6]],edge:[[.46,.12],[.33,.33],[.68,.33],[.17,.55],[.83,.5]]},pine:{shape:[[.5,.6]],edge:[[.245,.12],[.3,.25],[.7,.25],[.74,.12]]},camellia:{shape:[[.5,.6]],edge:[[.38,.12],[.68,.17],[.14,.4],[.86,.42]]}};
 const SPOT_NAME={shape:'가운데',edge:'가장자리'};
+// The visible circles use the same diameter for taps and lens drops, including after 6/6 shrinks the pictures.
+const spotDiameter=(id,h)=>Math.max(48,Math.min(72,Math.abs(LENS_SPOTS[id].shape[0][1]-LENS_SPOTS[id].edge[0][1])*h-4));
+function markerAt(id,r,x,y){
+ const radius=spotDiameter(id,r.height)/2;
+ for(const kind of ['shape','edge']){
+  const [a,b]=LENS_SPOTS[id][kind][0];
+  if(Math.hypot(x-r.left-a*r.width,y-r.top-b*r.height)<=radius)return id+':'+kind;
+ }
+ return '';
+}
 // "남은 곳 3 · 단풍나무 1 · 소나무 2" from [name, spots left] rows; empty once every spot is seen.
 export const scanLeftText=rows=>{const left=rows.filter(([,n])=>n>0),sum=left.reduce((a,[,n])=>a+n,0);return sum?`남은 곳 <b>${sum}</b><span> · ${left.map(([name,n])=>`${name} ${n}`).join(' · ')}</span>`:'';};
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,7 +31,7 @@ export function mountLens(bench,ui,onAction){
  const record=key=>{u.lastFound=key;watcher?.(true);watcher=null;onAction('field-place','lens|scan:'+key);};
  // The two tap targets of a leaf go on its picture; the circles grow with the picture but stay 4px apart (name tags sit beside them).
  const spots=()=>bench.querySelectorAll('[data-lens-leaf]').forEach(box=>{const img=box.querySelector('img');if(!img?.naturalWidth)return;const r=drawnRect(img),b=box.getBoundingClientRect(),id=box.dataset.lensLeaf;
-  const at=kind=>{const [x,y]=LENS_SPOTS[id][kind][0];return [r.left-b.left+x*r.width,r.top-b.top+y*r.height];},pos={shape:at('shape'),edge:at('edge')},d=Math.max(48,Math.min(72,Math.abs(pos.shape[1]-pos.edge[1])-4));
+  const at=kind=>{const [x,y]=LENS_SPOTS[id][kind][0];return [r.left-b.left+x*r.width,r.top-b.top+y*r.height];},pos={shape:at('shape'),edge:at('edge')},d=spotDiameter(id,r.height);
   for(const kind of ['shape','edge']){const m=box.querySelector(`[data-spot="${id}:${kind}"]`);if(!m)continue;m.style.left=pos[kind][0]-d/2+'px';m.style.top=pos[kind][1]-d/2+'px';m.style.setProperty('--d',d+'px');m.classList.add('placed');}});
  // The gauge and the list of spots still to see are counted from the picture, so they move the moment a clue is found.
  const count=tick=>{const n=bench.querySelectorAll('.leaf-spot.found').length,left=bench.querySelector('[data-scan-left]');
@@ -35,8 +45,9 @@ export function mountLens(bench,ui,onAction){
   for(const box of bench.querySelectorAll('[data-lens-leaf]')){const img=box.querySelector('img'),r=drawnRect(img);if(cx<r.left-30||cx>r.left+r.width+30||cy<r.top-30||cy>r.top+r.height+30)continue;over=true;
    if(zoom.dataset.src!==img.src){zoom.src=img.src;zoom.dataset.src=img.src;}
    Object.assign(zoom.style,{width:r.width*Z+'px',height:r.height*Z+'px',left:g.width/2-(cx-r.left)*Z+'px',top:g.height/2-(cy-r.top)*Z+'px'});
-   // The nearest spot within reach decides, so a point on the leaf belongs to the middle or the edge, never both.
+   // Give the marked circle priority. Elsewhere on the leaf keep the existing natural edge locations.
    const id=box.dataset.lensLeaf,x=(cx-r.left)/r.width,y=(cy-r.top)/r.height,reach=Math.max(24,r.height*.11);let near=reach;if(!keep)u.lensAt={id,x,y};
+   hit=markerAt(id,r,cx,cy);if(hit)break;
    for(const kind of ['shape','edge'])for(const [a,b] of LENS_SPOTS[id][kind]){const d=Math.hypot((x-a)*r.width,(y-b)*r.height);if(d<near){near=d;hit=`${id}:${kind}`;}}
    break;}
   lens.classList.toggle('over',over);
@@ -45,9 +56,25 @@ export function mountLens(bench,ui,onAction){
  };
  // A bench already taken off the screen has no size (its pictures may still finish loading): it must not drag the remembered lens into the corner.
  const place=(x,y,keep)=>{const b=bench.getBoundingClientRect();if(!b.width)return;u.lens={x:Math.max(40,Math.min(b.width-40,x)),y:Math.max(40,Math.min(b.height-40,y))};lens.style.left=u.lens.x+'px';lens.style.top=u.lens.y+'px';look(keep);};
- const down=e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();const b=bench.getBoundingClientRect();dragged=false;drag={id:e.pointerId,dx:e.clientX-b.left-u.lens.x,dy:e.clientY-b.top-u.lens.y};lens.setPointerCapture?.(e.pointerId);lens.classList.add('dragging');};
+ const down=e=>{if(drag||e.button>0)return;e.preventDefault();e.stopPropagation();const b=bench.getBoundingClientRect();dragged=false;drag={id:e.pointerId,start:u.lens,dx:e.clientX-b.left-u.lens.x,dy:e.clientY-b.top-u.lens.y};lens.setPointerCapture?.(e.pointerId);lens.classList.add('dragging');};
  const move=e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();const b=bench.getBoundingClientRect();dragged=true;place(e.clientX-b.left-drag.dx,e.clientY-b.top-drag.dy);};
- const up=e=>{if(!drag||e.pointerId!==drag.id)return;drag=null;lens.classList.remove('dragging');const keys=queued;queued=[];keys.forEach(record);};
+ const up=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  if(e.type==='pointercancel'){
+   // Abandon the pending look, but keep clues already earned during this drag.
+   if(dragged)place(drag.start.x,drag.start.y);
+  }else if(dragged){
+   move(e); // The final release can be farther along than the last pointermove.
+   // A child dragging by the rim may drop the finger on a circle while the glass misses it.
+   if(!spot)for(const box of bench.querySelectorAll('[data-lens-leaf]')){
+    const r=drawnRect(box.querySelector('img'));
+    if(markerAt(box.dataset.lensLeaf,r,e.clientX,e.clientY)){goto(e.clientX,e.clientY);break;}
+   }
+   // Revisit just the final spot, like a tap. Never resubmit a clue queued by this same hold.
+   if(spot&&seen(spot)&&spot!==(queued.at(-1)??u.lastFound))queued.push(spot);
+  }
+  drag=null;lens.classList.remove('dragging');const keys=queued;queued=[];keys.forEach(record);
+ };
  // The pictures move when the screen turns or Leafy's bubble grows, so a lens resting on a leaf goes back to the same point of
  // that leaf (u.lensAt, kept while settling: a picture still loading must not wipe it).
  const settle=()=>{const a=u.lensAt,img=a&&bench.querySelector(`[data-lens-leaf="${a.id}"] img`);

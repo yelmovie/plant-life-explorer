@@ -155,3 +155,21 @@ test('잎 현장을 마친 새 학생은 크게 보기 쪽 없이 분류 쪽에�
  assert.equal(pageReady(fresh,1),true,'카드를 끌어 놓기만 해도 분류 쪽을 마칠 수 있다');
  const old=ready();old.completed[0]=true;assert.equal(fieldRecordPage(old,0),0,'크게 보기 쪽만 마친 옛 기록은 예전 순서대로 간다');assert.equal(fieldRecordPage(old,1),1);
 });
+test('같은 내용의 저장도 다른 탭 변경을 감지하고 실제 진전 때만 복구 지점이 이동한다',async()=>{
+ const storage=memory(),lock=locks(),a=createSaveStore(storage,lock),s=a.load();
+ await a.save(s);
+ const first=storage.getItem(STORAGE_KEY),b=createSaveStore(storage,lock),old=b.load();
+ s.journeyRequired[0]=true;
+ const second=JSON.stringify(s);
+ const ops=[a.save(s),a.save(s)];
+ s.screen='activity';ops.push(a.save(s));
+ assert.deepEqual(await Promise.all(ops),[true,true,true]);
+ assert.equal(a.backup(),first);
+ assert.equal(await b.save(old),false);
+ assert.equal(b.status,'conflict');
+ const active=storage.getItem(STORAGE_KEY);
+ assert.deepEqual(JSON.parse(active),{...JSON.parse(second),screen:'activity'});
+ s.fieldEvidence.leaves.scans.maple=['shape'];
+ assert.equal(await a.save(s),true);
+ assert.equal(a.backup(),active);
+});

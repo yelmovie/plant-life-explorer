@@ -34,14 +34,20 @@ export function createSaveStore(storage, locks, onStatus=()=>{}) {
     return locks.request(STORAGE_KEY, operation);
   }
   function save(state) {
-    const raw=JSON.stringify(state);
+    const raw=JSON.stringify(state),screen=state.screen;
     const run=async()=>{
       if (!loaded || ['invalid','conflict','unavailable'].includes(status)) return false;
       try { return await locked(()=>{
         const current=storage.getItem(STORAGE_KEY);
         if(current!==expected)return setStatus('conflict');
+        // Even a repeat observation must check for another tab's write under the lock.
+        if(current===raw)return setStatus('ready');
         const previous=current??original;
-        if(previous!==null && validSave(previous))storage.setItem(LAST_GOOD_KEY,previous);
+        if(previous!==null && validSave(previous)){
+          // Remember the current screen on home/resume without displacing a progress backup.
+          const screenOnly=current!==null && JSON.stringify({...JSON.parse(current),screen})===raw;
+          if(!screenOnly || !backup())storage.setItem(LAST_GOOD_KEY,previous);
+        }
         storage.setItem(STORAGE_KEY,raw);
         expected=raw;original=raw;
         return setStatus('ready');
