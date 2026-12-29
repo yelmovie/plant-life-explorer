@@ -1,7 +1,7 @@
 import {assetImage} from './asset-catalog.js';
 import {speakTexts,stopVoice} from './voice-lines.js';
 
-// An optional illustrated concept sequence, not a film or a learner's saved observation.
+// An illustrated concept sequence, not a film or a learner's saved observation.
 export const PLANT_CONCEPTS = [
  {title:'같은 기준으로 분류',terms:['모양','가장자리','같은 기준'],frames:[['cherry_leaf','모양과 가장자리','잎 전체의 모양과 가장자리를 자세히 관찰해.'],['ginkgo_leaf','서로 비교','은행잎과 벚나무 잎은 모양과 가장자리가 달라.'],['field_leaf_maple','같은 기준','새로 만난 잎에도 같은 기준을 적용해 나누어 봐.']]},
  {title:'겨울을 지나 다시 자라는 식물',terms:['겨울눈','줄기','뿌리','같은 식물'],frames:[['season_cherry_winter_bud','겨울눈','겨울에 잎이 없어도 줄기와 겨울눈이 살아 있을 수 있어.'],['cherry_bud_spring','이어지는 생명','살아 있던 줄기와 뿌리를 바탕으로 봄에 새잎과 꽃이 나와.'],['sowthistle_bud_spring','같은 식물','씀바귀도 살아 있던 뿌리에서 다시 자라. 새싹이라고 모두 새로운 식물은 아니야.']]},
@@ -23,7 +23,7 @@ if(typeof customElements!=='undefined'&&!customElements.get('plant-concept-playe
   this.paint=()=>{const [asset,label,text]=clip.frames[this.index];this.querySelector('.plant-concept-scene').innerHTML=assetImage(asset,'',true)+`<span>${escape(label)}</span>`;this.querySelector('.plant-concept-caption').innerHTML=plantEmphasis(text,clip.terms);this.querySelectorAll('[data-frame]').forEach((b,i)=>{b.classList.toggle('current',i===this.index);b.setAttribute('aria-pressed',String(i===this.index));});this.classList.toggle('is-moving',this.playing&&!matchMedia('(prefers-reduced-motion: reduce)').matches);this.querySelector('[data-plant-play]').textContent=this.playing?'일시 정지':'장면 이어 보기';};
   this.say=()=>speakTexts([clip.frames[this.index][2]]);
   this.pause=()=>{clearTimeout(this.timer);this.timer=null;this.playing=false;this.classList.remove('is-moving');this.querySelector('[data-plant-play]').textContent='장면 이어 보기';};
-  const tick=()=>{if(!this.isConnected||!this.playing)return;if(this.index===clip.frames.length-1){this.pause();return;}this.index++;this.paint();this.say();this.timer=setTimeout(tick,6000);};
+  const tick=()=>{if(!this.isConnected||!this.playing)return;if(this.index===clip.frames.length-1){this.pause();this.dispatchEvent(new Event('concept-ended'));return;}this.index++;this.paint();this.say();this.timer=setTimeout(tick,6000);};
   this.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return;event.stopPropagation();if(b.hasAttribute('data-frame')){this.pause();this.index=Number(b.dataset.frame);this.paint();this.say();}else{if(this.playing){this.pause();stopVoice();return;}if(this.index===clip.frames.length-1)this.index=0;this.playing=true;this.paint();this.say();this.timer=setTimeout(tick,6000);}},{signal:this.controller.signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)this.pause();},{signal:this.controller.signal});
   const details=this.closest('details');details?.addEventListener('toggle',()=>{if(!details.open)this.pause();},{signal:this.controller.signal});
