@@ -1,5 +1,5 @@
 // Korean particles that depend on the last syllable of an interpolated word (plant or place names).
-// josa('알로에','을/를') → '알로에를', josa('계절 꽃돔','으로/로') → '계절 꽃돔으로', josa('표본 온실','으로/로') → '표본 온실로'.
+// josa('알로에','을/를') → '알로에를', josa('계절 꽃 온실','으로/로') → '계절 꽃 온실로', josa('표본 온실','으로/로') → '표본 온실로'.
 const PAIRS = {'을/를':['을','를'], '은/는':['은','는'], '이/가':['이','가'], '과/와':['과','와'], '으로/로':['으로','로'], '이야/야':['이야','야']};
 function finalConsonant(word) {
   const code = String(word).trim().slice(-1).charCodeAt(0) - 0xAC00;

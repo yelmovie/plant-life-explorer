@@ -20,7 +20,7 @@ export const HABITAT_COMPARE_PLANT='aloe';
 export const HABITATS = {water:'물가',grass:'들판',dry:'건조 구역'};
 export const MISSIONS = [
   {name:'식물 기록 보관소',short:'관찰과 분류',npc:'leaf',evidence:'표본 관찰·분류 기록',desc:'잎 속에 숨은 단서를 찾아봐!',color:'#638948'},
-  {name:'계절 관찰 돔',short:'계절과 생활',npc:'flower',evidence:'계절 생활 증거',desc:'시간을 움직여 겨울의 비밀을 찾아봐.',color:'#bd805b'},
+  {name:'계절 꽃 온실',short:'계절과 생활',npc:'flower',evidence:'계절 생활 증거',desc:'시간을 움직여 겨울의 비밀을 찾아봐.',color:'#bd805b'},
   {name:'환경 실험실',short:'환경과 특징',npc:'water',evidence:'환경 연결 보고서',desc:'식물은 어떤 곳에서 살아갈까?',color:'#568f9a'},
   {name:'우리의 연구 정원',short:'정원 만들기',npc:'leaf',evidence:'나의 연구 정원 설계도',desc:'연구한 식물에게 알맞은 집을 만들어 줘.',color:'#7e9643'},
   {name:'식물 발명 공방',short:'발명과 개선',npc:'flower',evidence:'발명품 테스트 보고서',desc:'식물의 지혜로 생활 문제를 해결해 봐.',color:'#af8261'},

@@ -10,7 +10,7 @@ import {FIELD_ORDER} from './field-missions-state.js';
 export const LINK_HANDLE={tree:[.49,.7],herb:[.49,.68]},LINK_CUT={tree:.42,herb:.58},DIG_TOP=.6,DIG_CELLS=24;
 const REGROWTH={
  tree:{clue:'branches',asset:'season_cherry_winter_bud',label:'가지 끝 겨울눈 크게 보기',result:'가지의 겨울눈에서 새잎과 꽃이 나왔어.'},
- herb:{clue:'rootbud',asset:'season_sowthistle_crown_bud',label:'씀바귀 뿌리 머리 새눈 크게 보기',result:'뿌리가 살아 있어서 땅 위로 새싹이 났어.'},
+ herb:{clue:'rootbud',asset:'season_sowthistle_crown_bud',label:'씀바귀의 새눈 크게 보기',result:'뿌리가 살아 있어서 땅 위로 새싹이 났어.'},
 };
 function seedlingArt(herb){return assetImage(herb?'sowthistle_bud_spring':'cherry_bud_spring','field-bud-picture',true);}
 export function frameArt(kind,phase){return phase==='bud'?seedlingArt(kind==='herb'):seasonArt(kind==='tree'?'cherry':'sowthistle',phase==='winter'?3:0,true).replace(/aria-label="[^"]*"/,`aria-label="${phase==='winter'?(kind==='tree'?'잎은 없지만 줄기와 가지, 땅속 뿌리가 살아 있는 모습':'땅 위 잎은 시들고 땅속 뿌리가 살아 있는 모습'):'같은 식물에 잎과 꽃이 자란 모습'}"`);}

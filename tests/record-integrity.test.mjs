@@ -112,7 +112,7 @@ test('식물·장소 이름 뒤 조사는 받침과 ㄹ 받침에 맞춘다',()=
  assert.equal(josa('물가','과/와'),'물가와');assert.equal(josa('건조 구역','과/와'),'건조 구역과');assert.equal(josa('들판','과/와'),'들판과');
  assert.equal(josa('물가','이야/야'),'물가야');assert.equal(josa('빈 땅','이야/야'),'빈 땅이야');
  const to=Object.fromEntries(REWARDS.map(r=>[r.name,josa(r.name,'으로/로')]));
- assert.deepEqual(to,{'표본 온실':'표본 온실로','계절 꽃돔':'계절 꽃돔으로','물길 실험실':'물길 실험실로','나의 연구 정원':'나의 연구 정원으로','발명 공방':'발명 공방으로'});
+ assert.deepEqual(to,{'표본 온실':'표본 온실로','계절 꽃 온실':'계절 꽃 온실로','물길 실험실':'물길 실험실로','나의 연구 정원':'나의 연구 정원으로','발명 공방':'발명 공방으로'});
  assert.equal(josa('물길','으로/로'),'물길로','ㄹ 받침은 로');
 });
 

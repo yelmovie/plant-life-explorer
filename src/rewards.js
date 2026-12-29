@@ -7,7 +7,7 @@ import {TRAIL_LENGTH,ENTRANCES,trailPoint} from './stage-map.js';
 
 export const REWARDS = [
   {asset:'reward_observatory',name:'표본 온실',title:'표본 온실에 불이 켜졌어!',why:'잎을 살피고 두 기준으로 나눈 기록을 남겼어.',next:'다음에는 겨울을 지낸 식물의 비밀을 찾자.',x:14,y:76},
-  {asset:'reward_seasons',name:'계절 꽃돔',title:'계절 꽃돔이 다시 피어났어!',why:'겨울과 다음 봄을 연결한 기록을 남겼어.',next:'꽃길 색도 골라 봐. 다음은 식물이 사는 환경을 알아볼 차례야.',x:25,y:46},
+  {asset:'reward_seasons',name:'계절 꽃 온실',title:'계절 꽃 온실에 꽃이 다시 피어났어!',why:'겨울과 다음 봄을 연결한 기록을 남겼어.',next:'꽃길 색도 골라 봐. 다음은 식물이 사는 환경을 알아볼 차례야.',x:25,y:46},
   {asset:'reward_water',name:'물길 실험실',title:'연못에 맑은 물이 돌아왔어!',why:'식물의 특징과 사는 곳을 연결한 기록을 남겼어.',next:'이제 배운 특징을 이용해서 네 정원을 만들어 보자.',x:49,y:27},
   {asset:'reward_garden',name:'나의 연구 정원',title:'네가 만든 정원이 생겼어!',why:'환경을 만들고 식물을 배치한 정원을 남겼어.',next:'정원 탐험에 가져갈 가방도 직접 발명해 볼까?',x:80,y:48},
   {asset:'reward_workshop',name:'발명 공방',title:'우리의 탐험 가방이 완성됐어!',why:'식물의 특징을 본뜬 가방과 비교 기록을 남겼어.',next:'완성한 가방을 연구 기록에 남기자. 빛씨앗 5개가 모이면 그린코어를 깨울 수 있어!',x:85,y:13},

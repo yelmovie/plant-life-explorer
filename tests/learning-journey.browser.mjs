@@ -47,12 +47,15 @@ async function hint(){await a('journey-help');await close();}
 async function enter(m){
  console.log(`enter mission ${m+1}`);
  if(await page.locator('#dialog[open]').count())await close();
- await a('map-overview');await page.locator(`.world-node[data-id="${m}"] .world-label`).tap();
+ await a('map-overview');
+ if(m===1)assert.equal(await page.locator('.world-node[data-id="1"] .world-label span').innerText(),'계절 꽃 온실');
+ await page.locator(`.world-node[data-id="${m}"] .world-label`).tap();
  await a('enter-mission',undefined,'#dialog ');await page.locator('.field-mission').waitFor();
 }
 async function explore(){await a('journey-mode','explore','.learning-footer ');await page.locator('.field-mission').waitFor({state:'detached'});}
 async function completePage(){const button=page.locator('.learning-footer [data-action="complete"]');assert.notEqual(await button.getAttribute('aria-disabled'),'true',await page.locator('.guide-bubble').innerText());await button.tap();}
 async function missionDone(m,stamp='helped'){
+ if(m===1)assert.equal(await page.locator('#dialog-title').innerText(),'계절 꽃 온실에 꽃이 다시 피어났어!');
  const state=await saved();assert.equal(state.completed[m*2],true);assert.equal(state.completed[m*2+1],true);
  assert.ok(state.stamps[stamp].includes(m),`corrected response should receive the ${stamp} stamp`);
  assert.ok(Object.values(state.learningRecords[m].responses).some(r=>r.wrong),'wrong response retained');
@@ -119,7 +122,21 @@ try{
  for(const [n,kind] of [[1,'tree'],[2,'herb']]){
   await stage(n);
   await a('field-season-turn',kind);
-  await a('field-season-clue',kind+':'+(kind==='tree'?'branches':'rootbud'));
+  await page.locator('[data-regrow-observe]').tap();
+  const observation=page.locator('#dialog[open].observation-dialog');
+  await observation.locator('.asset-detail img').evaluate(img=>img.decode());
+  assert.equal(await observation.locator('h2').innerText(),kind==='tree'?'벚나무 겨울눈':'씀바귀의 새눈');
+  assert.doesNotMatch(await observation.innerText(),/관찰 그림|나타낸 모형|이해하기 쉽게/);
+  assert.ok(await observation.evaluate(async d=>{
+   await document.fonts.ready;
+   const body=d.querySelector('.dialog-body'),img=d.querySelector('img'),caption=d.querySelector('figcaption');
+   return [d,body].every(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)
+    &&img.clientHeight>=160&&getComputedStyle(img).objectFit==='contain'
+    &&img.getBoundingClientRect().bottom<=caption.getBoundingClientRect().top+1
+    &&caption.getBoundingClientRect().bottom<=d.querySelector('.dialog-actions').getBoundingClientRect().top+1;
+  }),'그림과 설명, 확인 버튼이 겹치거나 넘치지 않는다');
+  await snap('season-observation-'+kind);
+  await a('close',undefined,kind==='tree'?'#dialog .dialog-actions ':'#dialog .dialog-top ');
  }
  await explore();assert.equal((await saved()).seasonPrediction.cherry,'none');
  assert.equal((await saved()).page,3);assert.equal((await saved()).seasonalRecords.length,0);

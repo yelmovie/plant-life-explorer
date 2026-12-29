@@ -179,7 +179,7 @@ function applyFieldActionCore(state,ui,action,id=''){
  }
  if(action==='field-model-reason'){
   if(!['air','solid'].every(m=>e.float.tested.includes(m)))return feedback(u,'두 모형을 같은 수조에서 시험한 뒤 비교하자.');if(a!=='air')return feedback(u,'겉 크기는 같아. 안에 공기가 차지하는 공간이 있는 모형을 찾아 줘.');
-  e.float.reason='air';u.selected='';return feedback(u,'공기 공간과 뜨는 결과를 연결했어. 부레옥잠의 부푼 잎자루를 이해하는 원리 모형이야.',true);
+  e.float.reason='air';u.selected='';return feedback(u,'잎자루 속 공기가 부레옥잠이 물에 뜨는 데 도움을 줘.',true);
  }
  if(action==='field-place-environment'){
   // 12-25: the student sticks a picture tag (pooled, soaked in, ran off) on each rained bed; a wrong bed keeps the tag.

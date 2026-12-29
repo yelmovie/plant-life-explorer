@@ -35,7 +35,7 @@ test('완료 팝업에 리피가 서서 음성 문장을 말한다',()=>{
 
 test('작업판이 장면 높이에 맞춰 커진다',()=>{
  const css=read('src/frame.css');
- assert.match(css,/\.leaf-sort\.is-sorted\s*\{\s*--leaf-sort-card-h:\s*clamp\(108px, calc\(var\(--stage-h\) \* \.59\), 490px\)/);
+ assert.match(css,/\.leaf-sort\.is-sorted\s*\{\s*--leaf-sort-card-h:\s*clamp\(108px, min\(calc\(var\(--stage-h\) \* \.59\), calc\(var\(--stage-h\) - 229px\)\), 490px\)/);
  assert.match(css,/\.habitat-compare-board \{ max-width: none; \}/);
  assert.match(css,/#app \.activity-2 \.season-scene \{ max-width: none; \}/);
  assert.match(css,/\.bag-desk[^}]*--bag-position: max\(var\(--bag-sky\), calc\(var\(--mat-height\) - var\(--bag-height\) \* \.87\)\)/);

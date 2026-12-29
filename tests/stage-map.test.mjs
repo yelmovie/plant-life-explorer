@@ -1,15 +1,30 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {freshState,missionDone,rewardCount} from '../src/model.js';
-import {nextMapMission,mapPrerequisite,worldMap} from '../src/rewards.js';
+import {freshState,missionDone,rewardCount,MISSIONS} from '../src/model.js';
+import {nextMapMission,mapPrerequisite,worldMap,REWARDS} from '../src/rewards.js';
 import {TRAIL,TRAIL_LENGTH,ENTRANCES,projectToTrail,trailPoint} from '../src/stage-map.js';
+import {voiceSrc} from '../src/voice-lines.js';
+import {ASSETS} from '../src/asset-catalog.js';
+import {PLANT_CONCEPTS} from '../src/plant-concepts.js';
+
+test('계절 꽃 온실 이름과 보상, 잠금 안내, 연잎 설명에 맞는 음성을 연결한다',()=>{
+  const name='계절 꽃 온실';
+  for(const entry of [MISSIONS[1].name,REWARDS[1].name,ASSETS.reward_seasons[0],ASSETS.bg_m2_1_seasons[0]]){
+    assert.equal(entry,name);
+  }
+  assert.equal(voiceSrc(REWARDS[1].title),'/assets/audio/lipi-reward-1-title.mp3');
+  assert.equal(voiceSrc(`먼저 ${name} 탐구를 마쳐 줘.`),'/assets/audio/lipi-locked-1.mp3');
+  const caption=PLANT_CONCEPTS[4].frames[0][2];
+  assert.equal(caption,'연잎 위에는 물방울이 둥글게 맺혀 굴러가.');
+  assert.equal(voiceSrc(caption),'/assets/audio/lipi-concept-4-0.mp3');
+});
 
 test('다음 목적지는 완료 개수가 아니라 실제 선행 탐구로 결정한다',()=>{
   const s=freshState();s.completed[4]=s.completed[5]=true;
   assert.equal(nextMapMission(s),0);assert.equal(mapPrerequisite(s,4),0);
   s.completed[0]=s.completed[1]=true;
   assert.equal(nextMapMission(s),1);assert.equal(mapPrerequisite(s,4),1);
-  assert.match(worldMap(s),/data-reason="계절 꽃돔을 깨우면 열려/);
+  assert.match(worldMap(s),/data-reason="계절 꽃 온실을 깨우면 열려/);
   assert.match(worldMap(s),/data-id="1" aria-current="step"/);
 });
 test('다섯 출입구는 순서대로 같은 길 위에 있으며 이동이 보상을 만들지 않는다',()=>{

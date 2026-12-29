@@ -75,7 +75,7 @@
   --bag-height: clamp(112px, min(40dvh, 44vw), 370px);
   --bag-sky: clamp(48px, 11dvh, 106px);
   /* The mat sits below the center of the 16:9 background. The image includes a transparent lip. */
-  --mat-height: calc(50dvh + max(13dvh, 7.3125vw) - 78px);
+  --mat-height: calc(50dvh + max(13dvh, 7.3125vw) - 78px - clamp(0px, 720px - 100dvh, 16px));
   --bag-position: max(var(--bag-sky), calc(var(--mat-height) - var(--bag-height) * .87));
   display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; justify-items: center;
   gap: clamp(4px, 1dvh, 12px); width: 100%;
@@ -491,11 +491,54 @@ dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; backgro
 /* Tap path for the petiole cut: the first tap leaves a marker at one end. */
 #app .petiole-cut .cut-mark { position: absolute; z-index: 3; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #f2c94c; box-shadow: 0 0 0 4px #fffbe6, 0 0 14px #f2c94ccc; pointer-events: none; animation: link-glow 1s ease-in-out infinite alternate; }
 
-/* Every dialog keeps its title row and buttons in view; only the body scrolls (same pattern as settings). */
+/* Keep the title and actions in view. Longer content can still scroll. */
 body #dialog[open]:not(.settings-dialog) { display: flex; flex-direction: column; overflow: hidden; }
 body #dialog > :is(.dialog-top, h2, .dialog-actions) { flex-shrink: 0; }
 body #dialog > .dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 body #dialog > .dialog-body > p { font-size: var(--font-size-sm); color: var(--muted); }
+
+/* The picture takes only the space left after the heading, caption and buttons. */
+body #dialog:is(.observation-dialog,.reward-dialog) {
+  padding: clamp(12px, 2.2dvh, 24px) clamp(16px, 2.5vw, 30px);
+  max-height: calc(100dvh - 28px);
+}
+body #dialog:is(.observation-dialog,.reward-dialog) .dialog-top {
+  margin: 0 0 8px; gap: 12px; align-items: center;
+}
+body #dialog:is(.observation-dialog,.reward-dialog) .dialog-top h2 {
+  margin: 0; line-height: 1.3; text-wrap: balance;
+}
+body #dialog:is(.observation-dialog,.reward-dialog) .dialog-top .icon-btn {
+  flex: none; width: 48px; height: 48px;
+}
+body #dialog:is(.observation-dialog,.reward-dialog) .dialog-actions { margin-top: 12px; }
+body #dialog.observation-dialog {
+  width: min(660px, 94vw); height: min(86dvh, 792px);
+}
+body #dialog.observation-dialog > .dialog-body {
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0;
+}
+#dialog .asset-detail, #dialog .lotus-detail figure {
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px;
+  min-width: 0; min-height: 0; margin: 0;
+}
+#dialog :is(.asset-detail,.lotus-detail) img {
+  display: block; min-width: 0; min-height: 0; width: 100%; height: 100%;
+  object-fit: contain; border-radius: 18px; background: radial-gradient(ellipse,#edf3dc,transparent 72%);
+}
+body #dialog.observation-dialog :is(figcaption,.dialog-body > p) {
+  font-size: var(--font-size-sm); line-height: 1.5; color: var(--ink);
+  text-align: center; text-wrap: balance; word-break: keep-all; margin: 0;
+}
+#dialog .lotus-detail { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; min-height: 0; }
+body #dialog.observation-dialog:has(.lotus-detail) { width: min(840px,94vw); }
+body #dialog.observation-dialog .lotus-detail + p { margin-top: 12px; }
+@media (max-height: 550px) and (orientation: landscape) {
+  body #dialog.observation-dialog { width: min(880px,96vw); height: calc(100dvh - 24px); padding-block: 8px; }
+  #dialog .asset-detail { grid-template: minmax(0,1fr) / minmax(0,1.4fr) minmax(0,1fr); align-items: center; }
+  body #dialog.observation-dialog .dialog-actions { margin-top: 6px; }
+}
+
 
 
 /* Mission 4 page 2: keep-or-change check for the student's own garden. */
@@ -761,7 +804,7 @@ body #app .activity-0:not(.field-mission-view) .learning-scene {
  color: var(--scene-ink); text-align: center;
 }
 #app .exploration-activity.activity-1 .learning-scene > .leaf-sort.is-sorted {
- --leaf-sort-card-h: clamp(108px, calc(var(--stage-h) * .59), 490px);
+ --leaf-sort-card-h: clamp(108px, min(calc(var(--stage-h) * .59), calc(var(--stage-h) - 229px)), 490px);
 }
 #app .leaf-sort-header { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 #app .leaf-sort-header h2, #app :is(.leaf-sort-result,.leaf-partner-question) {
@@ -1241,7 +1284,7 @@ body .note-quiz > summary small { margin-left: 4px; padding: 2px 7px; border-rad
 @media (min-width: 901px) and (orientation: landscape) {
   #app .exploration-activity .learning-scene > .work-board { width: min(100%, 1180px); }
   #app .exploration-activity .field-review-choices .btn { min-height: 84px; font-size: 20px; }
-  #app .exploration-activity .habitat-compare-art { height: clamp(110px, calc(var(--stage-h) - 300px), 340px); }
+  #app .exploration-activity .habitat-compare-art { height: clamp(110px, calc(var(--stage-h) - 334px), 340px); }
   #app .exploration-activity .habitat-compare-card :is(strong, b) { font-size: 22px; }
 }
 #app .mission-0.keys-on .keys-panel .field-hotspot { grid-column: span 2; }
@@ -1294,7 +1337,7 @@ body .note-quiz > summary small { margin-left: 4px; padding: 2px 7px; border-rad
 /* 탐구 기록 판: 1280×800·1024×768은 그대로(1180px 이하), 넓고 높은 창에서는 장면 높이의 1.8배까지 넓어진다. */
 @media (min-width: 1500px) and (min-height: 900px) and (orientation: landscape) {
   #app .exploration-activity .learning-scene > .work-board { width: min(100%, calc(var(--stage-h) * 1.8)); }
-  #app .exploration-activity .habitat-compare-art { height: clamp(110px, calc(var(--stage-h) - 300px), 460px); }
+  #app .exploration-activity .habitat-compare-art { height: clamp(110px, calc(var(--stage-h) - 334px), 460px); }
   #app .exploration-activity .field-review-choices .btn { min-height: 96px; font-size: 22px; }
 }
 /* 5장 현장 첫 비: 아직 결과 카드가 없으면 가방이 왼쪽에 쏠리지 않고 작업대 가운데에 선다. */

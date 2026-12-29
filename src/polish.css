@@ -326,12 +326,10 @@ body.large-text:is(#app,body) .btn{font-size:max(18px,var(--font-size-md))}
 :is(#app,body) .experiment-tools .btn{font-size:var(--font-size-sm)}
 :is(#app,body) .step-dot{font-size:var(--font-size-xs)}
 :is(#app,body) .comparison p{font-size:var(--font-size-sm)}
-:is(#app,body) .asset-detail+.microcopy{font-size:var(--font-size-xs)}
 :is(#app,body) .surface-swatch{font-size:var(--font-size-xs)}
 :is(#app,body) .bag-preview .sketch-label{font-size:var(--font-size-xs)}
 :is(#app,body) .parts-menu legend{font-size:var(--font-size-sm)}
 :is(#app,body) .inspiration-card>span{font-size:var(--font-size-xs)}
-:is(#app,body) .lotus-detail figcaption{font-size:var(--font-size-xs)}
 :is(#app,body) .test-stage .scene-badge{font-size:var(--font-size-xs)}
 :is(#app,body) .test-result-cloud>div{font-size:var(--font-size-sm)}
 :is(#app,body) .testing-caption{font-size:var(--font-size-sm)}
@@ -359,7 +357,7 @@ body.large-text:is(#app,body) h3{font-size:max(22px,var(--font-size-md))}
 body.large-text:is(#app,body) .experiment-hint{font-size:max(21px,var(--font-size-md))}
 body.large-text:is(#app,body) .experiment-tools .btn{font-size:max(20px,var(--font-size-md))}
 body.large-text:is(#app,body) .test-result-cloud>div{font-size:max(20px,var(--font-size-md))}
-body.large-text:is(#app,body) :is(.specimen-focus>span,.whole-specimen>span,.inspiration-card>span,.lotus-detail figcaption,.home-actions>span){font-size:var(--font-size-xs)}
+body.large-text:is(#app,body) :is(.specimen-focus>span,.whole-specimen>span,.inspiration-card>span,.home-actions>span){font-size:var(--font-size-xs)}
 /* adventure.css */
 :is(#app,body) .home-missions small{font-size:var(--font-size-xs)}
 :is(#app,body) .home-missions strong{font-size:var(--font-size-sm)}
