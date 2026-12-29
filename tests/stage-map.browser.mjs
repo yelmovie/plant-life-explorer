@@ -71,7 +71,7 @@ try{
 
   await enablePreview();
   assert.equal(await page.locator('.world-node[aria-disabled="true"]').count(),0);
-  assert.ok(await page.locator('.world-label').evaluateAll(labels=>labels.every(el=>{const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit&&el.contains(hit);})), '미리보기 안내가 이름표를 가리면 안 된다');
+  assert.ok(await page.locator('.world-label').evaluateAll(labels=>labels.every(el=>{const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit&&el.contains(hit);})), '미리 보기 안내가 이름표를 가리면 안 된다');
   await enter(4);
   await touchBag();
   assert.deepEqual(await saved(),student);
@@ -80,7 +80,7 @@ try{
   assert.equal(await page.locator('[data-action="view-ending"]').getAttribute('aria-disabled'),'true');
   await close();
   await openMap();
-  await page.getByRole('button',{name:'미리보기 종료',exact:true}).click();
+  await page.getByRole('button',{name:'미리 보기 종료',exact:true}).click();
   assert.deepEqual(await saved(),student);
   assert.equal(await page.locator('.world-node[aria-disabled="true"]').count(),3);
   await enablePreview();await enter(4);

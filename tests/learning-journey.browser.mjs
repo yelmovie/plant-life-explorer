@@ -95,6 +95,13 @@ try{
  await a('leaf-rule','narrow');
  assert.equal(await page.locator('[data-leaf-rule="edge"]').count(),0);
  for(const [leaf,group] of [['grass','yes'],['cherry','no'],['ginkgo','no']])await sortLeaf('narrow',leaf,group);
+ assert.equal(await page.locator('.ginkgo-leaf b').innerText(),'은행잎');
+ await page.evaluate(()=>document.fonts.ready);
+ assert.ok(await page.locator('.leaf-partner-question').evaluate(question=>{
+  const range=document.createRange();range.selectNodeContents(question);
+  const hand=document.querySelector('.guide-finger svg').getBoundingClientRect();
+  return [...range.getClientRects()].every(text=>hand.right<=text.left||hand.bottom<=text.top||hand.top>=text.bottom);
+ }),'안내 손가락이 은행잎 질문을 가리지 않는다');
  await a('leaf-partner','cherry');assert.match(await page.locator('.leaf-sort-result').innerText(),/강아지풀.*벚나무/);
  assert.deepEqual((await saved()).leafEvidence,{},'comparison does not invent feature answers');
  await snap('leaves-classified');

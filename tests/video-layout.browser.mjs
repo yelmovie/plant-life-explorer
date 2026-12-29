@@ -109,7 +109,7 @@ async function verifyConcepts(page, size) {
     await reachable(play);
     await play.click();
     assert.equal(await caption.textContent(), concept.frames[0][2]);
-    assert.equal(await play.textContent(), '일시정지');
+    assert.equal(await play.textContent(), '일시 정지');
     await play.click();
     if (output && chapter === 4) await page.screenshot({ path: join(output, `${size}-concept.png`) });
     await page.keyboard.press('Escape');

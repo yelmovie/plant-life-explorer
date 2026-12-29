@@ -8,7 +8,7 @@ export const STORAGE_KEY = 'green-garden-mvp-v2';
 export const LEGACY_STORAGE_KEY = 'green-garden-mvp-v1';
 export const PLANTS = [
   {id:'cherry',name:'벚나무',unit:'그루',edge:true,narrow:false,shape:'넓고 끝이 뾰족한 잎',edgeText:'가장자리에 톱니가 있어',habitat:'grass',reason:'땅에 뿌리를 내려 물을 빨아들여'},
-  {id:'ginkgo',name:'은행나무',edge:false,narrow:false,shape:'부채처럼 넓게 펼쳐진 잎',edgeText:'가장자리에 톱니가 없어'},
+  {id:'ginkgo',name:'은행잎',edge:false,narrow:false,shape:'부채처럼 넓게 펼쳐진 잎',edgeText:'가장자리에 톱니가 없어'},
   {id:'grass',name:'강아지풀',edge:false,narrow:true,shape:'가늘고 길쭉한 잎',edgeText:'가장자리에 톱니가 없어'},
 ];
 export const HABITAT_PLANTS = [
@@ -22,7 +22,7 @@ export const MISSIONS = [
   {name:'식물 기록 보관소',short:'관찰과 분류',npc:'leaf',evidence:'표본 관찰·분류 기록',desc:'잎 속에 숨은 단서를 찾아봐!',color:'#638948'},
   {name:'계절 관찰 돔',short:'계절과 생활',npc:'flower',evidence:'계절 생활 증거',desc:'시간을 움직여 겨울의 비밀을 찾아봐.',color:'#bd805b'},
   {name:'환경 실험실',short:'환경과 특징',npc:'water',evidence:'환경 연결 보고서',desc:'식물은 어떤 곳에서 살아갈까?',color:'#568f9a'},
-  {name:'우리의 연구정원',short:'정원 만들기',npc:'leaf',evidence:'나의 연구정원 설계도',desc:'연구한 식물에게 알맞은 집을 만들어 줘.',color:'#7e9643'},
+  {name:'우리의 연구 정원',short:'정원 만들기',npc:'leaf',evidence:'나의 연구 정원 설계도',desc:'연구한 식물에게 알맞은 집을 만들어 줘.',color:'#7e9643'},
   {name:'식물 발명 공방',short:'발명과 개선',npc:'flower',evidence:'발명품 테스트 보고서',desc:'식물의 지혜로 생활 문제를 해결해 봐.',color:'#af8261'},
 ];
 export const PAGES = [
@@ -32,7 +32,7 @@ export const PAGES = [
   ],
   [
     "은행잎의 새 짝 찾기",
-    "잎 모양으로 나누면 은행잎은 누구와 한 팀이 될까?"
+    "잎 모양으로 나누면 어떤 잎이 은행잎과 한 팀이 될까?"
   ],
   [
     "계절을 바꿔 봐요",
@@ -48,7 +48,7 @@ export const PAGES = [
   ],
   [
     "식물이 사는 곳",
-    "세 식물의 사는 곳과 특징을 나란히 비교해 봐."
+    "세 식물이 사는 곳과 특징을 나란히 비교해 봐."
   ],
   [
     "정원 꾸미기",
@@ -131,6 +131,7 @@ export const LEAF_SORT_RULES={
   edge:{title:'톱니 기준으로 나누어 보기',name:'톱니',yes:'톱니가 있어',no:'톱니가 없어'},
   narrow:{title:'모양 기준으로 나누어 보기',name:'모양',yes:'가늘고 길쭉해',no:'가늘고 길쭉하지 않아'},
 };
+export const leafSortLabel=(plant,rule)=>`${plant.name} · ${LEAF_SORT_RULES[rule].name} 기준 분류`;
 const leafGroup=(plant,rule)=>plant[rule]?'yes':'no';
 export function placedLeafGroup(s,rule,plant){
   const group=leafGroup(plant,rule);
@@ -254,6 +255,11 @@ export function restoreState(raw){
     s.mapEncounters=normalizeVillageEncounters(v.mapEncounters);
     s.fieldChallenges=normalizeChallenges(v.fieldChallenges);
     s.learningRecords=normalizeLearningRecords(v.learningRecords);
+    // Rebuild only the generated headings of older leaf sorts. Keep the student's answers and attempts.
+    for(const rule of Object.keys(LEAF_SORT_RULES))for(const plant of PLANTS){
+      const record=s.learningRecords[0].responses[`core:leaf-sort:${rule}:${plant.id}`];
+      if(record)record.label=leafSortLabel(plant,rule);
+    }
     s.notebook=normalizeNotebook(v.notebook);
     s.fieldBridges=s.fieldBridges.map((_,i)=>v.fieldBridges?.[i]===true);
     const member=(x,a)=>a.includes(x);

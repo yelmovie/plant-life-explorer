@@ -38,11 +38,11 @@ try{
   // 1쪽 기록: the student's lock waits while the teacher previews, the preview's own lock stays in the preview.
   const {context,page}=await open(PAGE1);
   await page.locator('.leaf-sort').waitFor();await tap(page,'[data-action="leaf-pick"][data-id="ginkgo"]');await tap(page,'[data-action="leaf-drop"][data-id="edge:yes"]');await page.locator('.look-card').waitFor();
-  assert.match((await lit(page)).card,/은행나무/);
+  assert.match((await lit(page)).card,/은행잎/);
   await preview(page);assert.deepEqual(await lit(page),{look:0,dim:0,card:''},'the preview does not open on the student\'s lock');
   await tap(page,'[data-action="leaf-pick"][data-id="grass"]');await tap(page,'[data-action="leaf-drop"][data-id="edge:yes"]');await page.locator('.look-card').waitFor();assert.match((await lit(page)).card,/강아지풀/);
   await preview(page);await page.locator('.look-card').waitFor();const back=await lit(page);
-  assert.match(back.card,/은행나무/,'back from the preview the student finds their own lock, not the teacher\'s');assert.equal(back.look,1);
+  assert.match(back.card,/은행잎/,'back from the preview the student finds their own lock, not the teacher\'s');assert.equal(back.look,1);
   checks.push('Teacher preview: the student lock is set aside and returned; the preview lock does not reach the student record');await context.close();
  }
  assert.deepEqual(errors,[]);

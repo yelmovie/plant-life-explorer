@@ -57,7 +57,7 @@ test('잎 관찰 문답을 반복하지 않은 기록도 실제 현장 관찰과
  const rows=observationRecord(s,0);
  assert.equal(rows.filter(row=>/관찰 기록/.test(row)).length,2);assert.equal(rows.filter(row=>/분류:/.test(row)).length,9);
  assert.doesNotMatch(notebookEntry(s,0).body,/선생님용/);assert.match(rows.join('\n'),/벚나무 · 새 표본 분류/);
- assert.doesNotMatch(rows.join('\n'),/은행나무 · 모양 관찰 기록/,'하지 않은 관찰을 만들어 내지 않는다');
+ assert.doesNotMatch(rows.join('\n'),/은행잎 · 모양 관찰 기록/,'하지 않은 관찰을 만들어 내지 않는다');
 });
 
 test('비 애니메이션 중 화면을 정리하면 늦게 끝난 빗방울도 시험 기록을 만들지 않는다',t=>{

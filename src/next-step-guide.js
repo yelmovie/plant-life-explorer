@@ -173,13 +173,22 @@ export function mountGuideFinger(main,guide){
   if(!t.width||!t.height){el.classList.add('off');return;}
   el.classList.remove('off');
   // 'edge': the fingertip touches the bottom edge of a picture or a row, so no single choice is singled out.
-  // 'ask': the fingertip rests on the first words of a question and the hand hangs above it, never over the answers.
-  const edge=guide.anchor==='edge',askLine=guide.anchor==='ask';
+  // Keep the first word of a question clear. The leaf question has a free margin before the answer row.
+  const edge=guide.anchor==='edge',askLine=guide.anchor==='ask',question=askLine&&target.tagName==='P';
+  const fromLeft=guide.target==='.leaf-partner-question'&&t.left-m.left>=90;
   // 'side': a small target (the rain cloud) is pointed at from its right, so the hand covers no bag name; 'mid': the tip rests mid-card, above the card's name.
   const sideX=t.right-m.left-6,side=guide.anchor==='side'&&sideX+76<=m.width,mid=guide.anchor==='mid'||guide.anchor==='side'&&!side;
-  el.classList.toggle('side',side);
-  if(side){el.classList.remove('above','flip');el.style.left=`${Math.round(sideX)}px`;el.style.top=`${Math.round(t.top-m.top+t.height*.5)}px`;return;}
-  const x=t.left-m.left+(askLine?Math.min(26,t.width*.5):t.width*.5),below=t.top-m.top+(edge?t.height+4:mid?t.height*.5:t.height*.78),above=t.top-m.top+(edge?-4:askLine?Math.min(18,t.height*.5):mid?t.height*.5:t.height*.22);
+  el.classList.toggle('side',side||fromLeft);
+  el.style.transform=fromLeft?'scaleX(-1)':'';
+  if(side||fromLeft){
+   el.classList.remove('above','flip');
+   el.style.left=`${Math.round(fromLeft?t.left-m.left-10:sideX)}px`;
+   el.style.top=`${Math.round(t.top-m.top+t.height*.5)}px`;
+   return;
+  }
+  const x=t.left-m.left+(askLine?Math.min(26,t.width*.5):t.width*.5);
+  const below=t.top-m.top+(question?t.height+12:edge?t.height+4:mid?t.height*.5:t.height*.78);
+  const above=t.top-m.top+(question?-12:edge?-4:askLine?Math.min(18,t.height*.5):mid?t.height*.5:t.height*.22);
   // The hand sits below the target; near the bottom of the frame (or on a question line with room above) it comes from above.
   const fromAbove=below+70>m.height||(askLine&&above>=76);el.classList.toggle('above',fromAbove);
   el.style.left=`${Math.round(x)}px`;el.style.top=`${Math.round(fromAbove?above:below)}px`;

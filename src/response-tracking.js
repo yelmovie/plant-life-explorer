@@ -1,9 +1,9 @@
 import {recordResponse} from './learning-records.js';
-import {pageReady,LEAF_PARTNER,LEAF_SORT_RULES,activeLeafRule,canPickLeafPartner,leafSortAttempt,HABITAT_COMPARE_PLANT,seasonReviewAttempt,fieldBagReview,gardenReviewReady,gardenReviewPlant,HABITAT_PLANTS,BAG_REVIEW_ANSWERS,cloudFound,cloudBothDone} from './model.js';
+import {pageReady,PLANTS,leafSortLabel,LEAF_PARTNER,LEAF_SORT_RULES,activeLeafRule,canPickLeafPartner,leafSortAttempt,HABITAT_COMPARE_PLANT,seasonReviewAttempt,fieldBagReview,gardenReviewReady,gardenReviewPlant,HABITAT_PLANTS,BAG_REVIEW_ANSWERS,cloudFound,cloudBothDone} from './model.js';
 import {josa} from './josa.js';
-const plantNames={cherry:'벚나무',ginkgo:'은행나무',grass:'강아지풀',hyacinth:'부레옥잠',aloe:'알로에',sowthistle:'씀바귀',maple:'단풍나무',pine:'소나무',camellia:'동백나무'};
+const plantNames={hyacinth:'부레옥잠',aloe:'알로에',sowthistle:'씀바귀',maple:'단풍나무',pine:'소나무',camellia:'동백나무'};
 const labels={yes:'톱니 있음',no:'톱니 없음',roots:'뿌리가 남음',none:'아무것도 없음',bubbles:'공기 방울이 나옴',air:'공기',soil:'흙',water:'물가',grass:'들판',dry:'건조 구역',growth:'살아 있던 부분에서 다시 자람',gone:'모두 사라짐',roll:'겉면의 물방울이 굴러감',close:'입구도 저절로 막힘',surface:'겉면',cover:'입구 덮개',float:'뜸',sink:'가라앉음',trunk:'줄기와 뿌리',root:'뿌리',leaf:'새로 나온 잎',branches:'겨울눈에서 새잎과 꽃이 나옴',rootbud:'뿌리가 살아 있어 땅 위로 새싹이 남',color:'꽃 색깔만 같음',pond:'물이 고이는 자리',meadow:'물이 배어드는 자리',ridge:'물이 빠지는 자리'};
-const named=id=>plantNames[id]||labels[id]||id;
+const named=id=>PLANTS.find(p=>p.id===id)?.name||plantNames[id]||labels[id]||id;
 const add=(s,m,key,id,ok,label,phase)=>recordResponse(s,m,key,named(id),ok,label,phase);
 function revise(s,m,keys,value){
   const key=keys.find(k=>s.learningRecords?.[m]?.responses[k]);
@@ -16,7 +16,7 @@ export function coreResponse(s,u,a,id) {
     case 'leaf-sort':{
       const attempt=leafSortAttempt(s,id);if(!attempt)return;
       const {rule,plant,group,correct}=attempt,guide=LEAF_SORT_RULES[rule];
-      return spec(`leaf-sort:${rule}:${plant.id}`,correct,`${plant.name} · ${guide.name} 기준 분류`,'application',guide[group]);
+      return spec(`leaf-sort:${rule}:${plant.id}`,correct,leafSortLabel(plant,rule),'application',guide[group]);
     }
     case 'leaf-partner':if(!canPickLeafPartner(s)||activeLeafRule(s)!=='narrow'||!['cherry','grass'].includes(id))return;return spec('leaf-partner',id===LEAF_PARTNER,'은행잎의 새 짝','application');
     case 'season-predict':if(s.undergroundSeen.includes(s.seasonPlant)||s.seasonPrediction[s.seasonPlant])return;return spec('season:'+s.seasonPlant,id==='roots',`${named(s.seasonPlant)} 겨울 땅속`,'prediction');
